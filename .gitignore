@@ -35,6 +35,9 @@ prototype_minimal/
 prototype_minimal/.godot/
 
 # 构建与临时产物
+.cache/
+logs/
+models/
 godot/.godot/
 runs/
 results/
