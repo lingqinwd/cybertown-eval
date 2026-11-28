@@ -127,6 +127,7 @@ async def runtime_config():
             "memory_ledger": settings.MEMORY_LEDGER,
             "min_credibility": settings.MEMORY_MIN_CREDIBILITY,
             "startup_batch": settings.STARTUP_BATCH,
+            "npc_update_interval": settings.NPC_UPDATE_INTERVAL,
             "policy_version": settings.GOVERNANCE_POLICY_VERSION,
             "hardware_profile": hardware_profile(),
         }
