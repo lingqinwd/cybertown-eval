@@ -34,6 +34,9 @@ MODEL_ID = os.getenv("SERVE_MODEL_ID", "Qwen/Qwen2.5-1.5B-Instruct")
 PORT = int(os.getenv("SERVE_PORT", "8001"))
 MAX_NEW_DEFAULT = int(os.getenv("SERVE_MAX_NEW_TOKENS", "256"))
 MAX_INPUT_TOKENS = int(os.getenv("SERVE_MAX_INPUT_TOKENS", "8192"))
+ENABLE_THINKING = os.getenv("SERVE_ENABLE_THINKING", "0").strip().lower() in (
+    "1", "true", "yes", "on", "enabled"
+)
 GENERATION_LOCK = threading.Lock()
 
 
@@ -129,6 +132,7 @@ def health() -> Dict[str, Any]:
         "device": str(DEVICE),
         "max_input_tokens": MAX_INPUT_TOKENS,
         "max_new_tokens": MAX_NEW_DEFAULT,
+        "enable_thinking": ENABLE_THINKING,
     }
 
 
@@ -145,9 +149,18 @@ def chat_completions(req: ChatRequest) -> Dict[str, Any]:
     t0 = time.perf_counter()
 
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
-    prompt = TOKENIZER.apply_chat_template(
-        messages, tokenize=False, add_generation_prompt=True
-    )
+    try:
+        prompt = TOKENIZER.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=ENABLE_THINKING,
+        )
+    except TypeError:
+        # Older Qwen templates do not expose enable_thinking.
+        prompt = TOKENIZER.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
     inputs = TOKENIZER(
         prompt,
         return_tensors="pt",
@@ -173,6 +186,8 @@ def chat_completions(req: ChatRequest) -> Dict[str, Any]:
 
     n_prompt = int(inputs["input_ids"].shape[1])
     text = TOKENIZER.decode(out[0][n_prompt:], skip_special_tokens=True)
+    if not ENABLE_THINKING and "</think>" in text:
+        text = text.split("</think>", 1)[1].lstrip()
     n_new = int(out.shape[1] - n_prompt)
     latency_ms = round((time.perf_counter() - t0) * 1000, 1)
 

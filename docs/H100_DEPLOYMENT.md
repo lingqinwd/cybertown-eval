@@ -34,6 +34,7 @@ SERVE_MODEL_ID=Qwen/Qwen3-8B \
 SERVE_DEVICE=cuda \
 SERVE_DTYPE=bfloat16 \
 SERVE_PORT=8001 \
+SERVE_ENABLE_THINKING=0 \
 python serve_qwen.py
 ```
 
