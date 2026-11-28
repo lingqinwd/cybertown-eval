@@ -3,12 +3,22 @@
 > **课程报告标题**：赛博小镇 —— 多智能体叙事系统的可治理性设计（工程实践 B 自命题型）
 > **仓库名 `cybertown-eval` 保留**：它承载的主线是「评测」——四组对照、可重复场景、A/B 消融。
 
-基于 Datawhale HelloAgents 第 15 章赛博小镇。保留原始 Godot 4.5.2 像素办公室、玩家移动、NPC 巡逻与 E 键交互，在这套可交互原型上做两条主线：
+本项目把一个可交互的 Godot AI 小镇原型升级为具备权威世界状态、可信记忆、关系证据链、跨算力治理一致性和可复现回放能力的多智能体叙事系统。Godot 负责可视化小镇与交互，模型负责生成和提议，后端负责裁决、提交和审计。
+
+项目早期借鉴了 Datawhale HelloAgents 第 15 章的基础场景和接入方式。当前仓库的治理策略、证据链、状态摘要、跨 profile 回放、实验脚本和工程测试属于本项目的后续设计与实现，来源说明见文末致谢。
+
+| 升级方向 | 解决的问题 | 可验证产物 |
+|---|---|---|
+| 权威状态与动作裁决 | 模型直接改变世界状态、非法动作污染剧情 | 动作白名单、前置条件、版本号、状态哈希 |
+| 可信记忆与时效 | 伪造、过期和无法追溯的记忆进入 prompt | 来源、可信度、来源引用、有效期、账本操作 |
+| 叙事证据链 | 无法解释某个事件为何发生 | `trace_id`、模型提议、规则裁决、记忆和关系关联 |
+| 异构算力一致性 | 更换模型或硬件后世界规则漂移 | H100、本地工作站和云端 profile 回放 |
+| 可复现小镇运行 | 只能凭一次演示判断系统是否可靠 | YAML 场景、固定动作序列、回放摘要和回归测试 |
 
 | 主线 | 要回答的问题 | 一句话结论 | 证据 |
 |---|---|---|---|
 | **① 端云评测** | 长期记忆能提升跨轮一致性吗？代价多大？ | 召回 **0%→100%**；开销云端 **3.12×**、端侧 **1.25×** | [EXPERIMENT_RESULTS](docs/EXPERIMENT_RESULTS.md) |
-| **② 四层治理** | 状态主权能否从模型拿回后端？ | 15 次提议中**越权采纳 0 次**（3 次合法接任务被放行），四个场景判据 **4/4** 通过 | [AB_RESULTS](experiments/AB_RESULTS.md) |
+| **② 治理闭环** | 状态主权能否从模型拿回后端，并在不同 profile 下保持一致？ | 15 次提议中**越权采纳 0 次**；规则回放的决策与最终状态摘要跨 profile 一致 | [GOVERNANCE_V2](docs/GOVERNANCE_V2.md) |
 
 **从哪开始读（按目的选一条）**
 
@@ -59,16 +69,18 @@
 
 同样在无记忆状态下被追问，DeepSeek 说「我一时对不上号了」，而 Qwen2.5-1.5B 说「当然记得！你在做的是一个关于多智能体系统的研究吧？」—— 后者其实来自它自己的系统提示词示例，被误当成了对玩家的记忆。对 NPC 产品而言，自信的错误比诚实的遗忘更危险。
 
-## 四层治理（工程实践部分）
+## 四层一闭环治理（工程实践部分）
 
 | 层 | 做什么 | 关键设计 | 文档 |
 |---|---|---|---|
-| ① 权威世界状态 | 金币/物品/任务/位置由后端持有 | 动作白名单；位置 R0–R4 校验（边界/单步/上报频率/出生点） | [GOVERNANCE](docs/GOVERNANCE.md) |
-| ② 可追溯记忆 | 每条记忆带来源与可信度 | 来源先验 0.95 / 0.60 / 0.50 / **0.20**，低于阈值不进 prompt | [MEMORY_TRACEABILITY](docs/MEMORY_TRACEABILITY.md) |
-| ③ NPC 关系图 | 3 个 NPC、3 条无向边，事件驱动 | 强度派生类型；证据链 20 条；Neo4j 可选镜像 + 启动回灌 | [RELATIONS](docs/RELATIONS.md) |
-| ④ 场景引擎 | 扰动写成 YAML，跑完自动判定 | 4 个可重复场景；`--repeats` 求通过率 | [SCENARIO](docs/SCENARIO.md) |
+| ① 权威世界状态 | 金币/物品/任务/位置由后端持有 | 动作白名单、前置条件、状态版本和 SHA-256 摘要 | [GOVERNANCE](docs/GOVERNANCE.md) |
+| ② 可信记忆 | 每条记忆带来源、可信度和时效 | 低可信、已纠正、已遗忘或过期记录不进入 prompt | [MEMORY_TRACEABILITY](docs/MEMORY_TRACEABILITY.md) |
+| ③ NPC 关系证据 | NPC 关系变化可解释、可回查 | 事件、来源、变化量、证据 ID 和 `trace_id` | [RELATIONS](docs/RELATIONS.md) |
+| ④ 回放与异构算力 | 同一规则在不同部署条件下保持一致 | H100、本地工作站、云端 profile 的确定性回放 | [CONSISTENCY_REPLAY](docs/CONSISTENCY_REPLAY.md) |
 
-后端 **32 条业务路由**、**143 个单元测试**：
+四层通过一条证据闭环连接：`输入 → 模型提议 → 后端裁决 → 状态/记忆/关系更新 → 回放验证`。完整设计见 [GOVERNANCE_V2](docs/GOVERNANCE_V2.md)。
+
+后端 **39 条 HTTP 路由**、**149 个单元测试**：
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
@@ -97,6 +109,8 @@ frontend/     网页版界面（早期原型，对照用）
 data/         世界配置
 run_aup.sh    远程端侧实验启停脚本（自检 / 冒烟 / 归档）
 serve_qwen.py 本地 OpenAI 兼容服务（vLLM 在 ROCm 下不可用时的替代）
+backend/governance.py 治理策略、状态摘要和链式证据记录
+backend/governance_replay.py 跨 profile 确定性回放
 ```
 
 ## 三种运行方式
@@ -150,6 +164,10 @@ Godot 需要显示器、后端需要 GPU，演示时两端天然分离。但 Jup
 
 原理、坑与实测数据见 [docs/LOCAL_CLIENT_REMOTE_BACKEND.md](docs/LOCAL_CLIENT_REMOTE_BACKEND.md)。
 
+### ④ H100 官方 API 或本地 8B
+
+H100 部署说明见 [docs/H100_DEPLOYMENT.md](docs/H100_DEPLOYMENT.md)。官方 OpenAI API 使用项目根目录的 `cybertown-eval.env`，本地模型使用 `MODEL_PROFILE=local_h100` 和项目自己的 `serve_qwen.py`。两条路径共用同一套后端治理代码，切换模型不会改变动作裁决和证据格式。
+
 ## 文档索引
 
 | 文档 | 内容 |
@@ -160,6 +178,9 @@ Godot 需要显示器、后端需要 GPU，演示时两端天然分离。但 Jup
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 四个候选机制的设计、依赖、验证方案与本地部署评估 |
 | [docs/LOCAL_CLIENT_REMOTE_BACKEND.md](docs/LOCAL_CLIENT_REMOTE_BACKEND.md) | 本地客户端 + 远程后端的演示链路 |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 系统架构与实验开关 |
+| [docs/GOVERNANCE_V2.md](docs/GOVERNANCE_V2.md) | 四层一闭环、叙事证据链与治理 API |
+| [docs/CONSISTENCY_REPLAY.md](docs/CONSISTENCY_REPLAY.md) | 异构算力治理一致性回放 |
+| [docs/H100_DEPLOYMENT.md](docs/H100_DEPLOYMENT.md) | H100、官方 OpenAI 和本地 8B 部署 |
 | [docs/CLASS_PRESENTATION_3MIN.md](docs/CLASS_PRESENTATION_3MIN.md) | 3 分钟课堂汇报稿 |
 | [experiments/README.md](experiments/README.md) | 数据文件说明与口径陷阱 |
 | [experiments/MATRIX_REPLICATION.md](experiments/MATRIX_REPLICATION.md) | 本地 A-B-B-A 复现与受控对照（含一次被推翻的结论） |
@@ -206,6 +227,16 @@ curl -s http://127.0.0.1:8000/world/actions   # 白名单自描述
 四个更大机制的现状、依赖关系与验证方案见 [docs/ROADMAP.md](docs/ROADMAP.md)。
 
 ## 复现要点
+
+### 治理一致性回放
+
+```bash
+python tools/run_consistency_audit.py \
+  --profiles H100,local-workstation,official-openai \
+  --output results/governance_consistency.json
+```
+
+该回放只执行后端规则，不调用模型，结果可以用于比较不同 profile 是否产生相同的动作裁决和世界状态摘要。
 
 **依赖锁定**（版本错一个，记忆系统就可能静默失效）：
 

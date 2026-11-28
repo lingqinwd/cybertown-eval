@@ -29,7 +29,7 @@ import json
 import threading
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -65,6 +65,9 @@ class MemoryRecord:
     merged_into: Optional[str] = None
     notes: str = ""
     seq: int = 0              # 单调序号：同一秒内写入也能稳定排序
+    source_ref: Optional[str] = None  # 关联 world event、dialogue 或外部证据
+    trace_id: Optional[str] = None    # 关联一次完整叙事运行
+    valid_until: Optional[str] = None # ISO 时间；过期后不再注入 prompt
 
     def to_dict(self) -> Dict[str, object]:
         return asdict(self)
@@ -80,6 +83,22 @@ def _clamp01(value: float, default: float = 0.5) -> float:
     except (TypeError, ValueError):
         return default
     return max(0.0, min(1.0, v))
+
+
+def _expired(record: MemoryRecord, now: Optional[datetime] = None) -> bool:
+    """判断记忆是否过期。非法期限按未过期处理，并保留原记录供审计。"""
+    if not record.valid_until:
+        return False
+    try:
+        deadline = datetime.fromisoformat(record.valid_until.replace("Z", "+00:00"))
+        if deadline.tzinfo is None:
+            deadline = deadline.replace(tzinfo=timezone.utc)
+        current = now or datetime.now(timezone.utc)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone.utc)
+        return current >= deadline
+    except (TypeError, ValueError):
+        return False
 
 
 class MemoryLedger:
@@ -138,6 +157,9 @@ class MemoryLedger:
         importance: float = 0.5,
         credibility: Optional[float] = None,
         notes: str = "",
+        source_ref: Optional[str] = None,
+        trace_id: Optional[str] = None,
+        valid_until: Optional[str] = None,
     ) -> MemoryRecord:
         text = (content or "").strip()
         if not text:
@@ -154,6 +176,9 @@ class MemoryLedger:
             created_at=datetime.now().isoformat(timespec="seconds"),
             notes=notes,
             seq=max((r.seq for r in self._records.values()), default=0) + 1,
+            source_ref=str(source_ref) if source_ref else None,
+            trace_id=str(trace_id) if trace_id else None,
+            valid_until=str(valid_until) if valid_until else None,
         )
         with self._lock:
             self._records[record.record_id] = record
@@ -185,6 +210,9 @@ class MemoryLedger:
                 corrected_from=old.record_id,
                 notes=f"纠正自 {old.record_id}" + (f": {reason}" if reason else ""),
                 seq=max((r.seq for r in self._records.values()), default=0) + 1,
+                source_ref=old.source_ref,
+                trace_id=old.trace_id,
+                valid_until=old.valid_until,
             )
             self._records[new.record_id] = new
             self._save()
@@ -251,7 +279,7 @@ class MemoryLedger:
         with self._lock:
             items = [
                 r for r in self._records.values()
-                if r.active and r.credibility >= min_credibility - 1e-9
+                if r.active and not _expired(r) and r.credibility >= min_credibility - 1e-9
             ]
         return sorted(items, key=lambda r: (r.seq, r.created_at, r.record_id))
 
@@ -275,8 +303,9 @@ class MemoryLedger:
         items = items[-limit:]
         lines = ["【可追溯记忆】"]
         for r in items:
+            reference = f", 证据 {r.source_ref}" if r.source_ref else ""
             lines.append(
-                f"- [{r.created_at}] ({r.source}, 可信度 {r.credibility:.2f}) {r.content}"
+                f"- [{r.created_at}] ({r.source}, 可信度 {r.credibility:.2f}{reference}) {r.content}"
             )
         lines.append("")
         return "\n".join(lines)
@@ -291,6 +320,7 @@ class MemoryLedger:
             by_status[r.status] = by_status.get(r.status, 0) + 1
             by_source[r.source] = by_source.get(r.source, 0) + 1
         active = [r for r in records if r.active]
+        expired = [r for r in active if _expired(r)]
         return {
             "npc": self.npc,
             "player": self.player,
@@ -298,6 +328,8 @@ class MemoryLedger:
             "by_status": by_status,
             "by_source": by_source,
             "active": len(active),
+            "expired": len(expired),
+            "injectable": len(active) - len(expired),
             "avg_credibility": round(
                 sum(r.credibility for r in active) / len(active), 3
             ) if active else 0.0,

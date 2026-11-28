@@ -28,6 +28,8 @@ class ChatResponse(BaseModel):
     action: Optional[Dict[str, Any]] = Field(
         default=None, description="模型提议的世界动作及裁决结果（ACTION_PROPOSAL=on 时才有）"
     )
+    trace_id: Optional[str] = Field(default=None, description="本轮叙事证据链 ID")
+    policy_version: Optional[str] = Field(default=None, description="后端治理策略版本")
     timestamp: Optional[datetime] = Field(default_factory=datetime.now, description="时间戳")
     
     class Config:

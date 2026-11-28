@@ -29,6 +29,8 @@ from datetime import datetime
 import json
 from typing import Dict, List, Optional, Tuple
 
+from governance import get_governance_recorder, new_trace_id, runtime_identity
+
 # 事件 → 强度增量（作用于事件涉及的所有 NPC 对）
 EVENT_RULES: Dict[str, float] = {
     "help": 0.30,        # 帮对方完成任务
@@ -89,6 +91,7 @@ class Relation:
             "type": self.type,
             "updated_at": self.updated_at,
             "evidence_count": len(self.evidence),
+            "latest_evidence_id": self.evidence[-1].get("evidence_id") if self.evidence else None,
         }
         if include_evidence:
             data["evidence"] = [dict(e) for e in self.evidence]
@@ -126,7 +129,9 @@ class RelationGraph:
 
     # -------------------------------------------------- 事件驱动
     def apply_event(self, kind: str, actors: List[str], weight: Optional[float] = None,
-                    note: str = "") -> List[Dict[str, object]]:
+                    note: str = "", *, trace_id: Optional[str] = None,
+                    source: str = "event", model_profile: str = "unknown",
+                    provider: str = "unknown", model: str = "unknown") -> List[Dict[str, object]]:
         """把一次涉及多个 NPC 的事件作用到它们所有的边。
 
         例如 `actors=["张三","王五"]` 只影响一条边；三个 NPC 同时参与则影响三条边
@@ -140,6 +145,7 @@ class RelationGraph:
 
         base = EVENT_RULES.get(kind, 0.0) if weight is None else float(weight)
         now = datetime.now().isoformat(timespec="seconds")
+        trace_id = trace_id or new_trace_id("relation")
         changed: List[Dict[str, object]] = []
 
         with self._lock:
@@ -152,7 +158,9 @@ class RelationGraph:
                     rel.updated_at = now
                     rel.evidence.append({
                         "at": now,
+                        "trace_id": trace_id,
                         "kind": kind,
+                        "source": source,
                         "delta": round(rel.strength - before, 3),
                         "strength_after": round(rel.strength, 3),
                         "note": note,
@@ -164,6 +172,28 @@ class RelationGraph:
                         "strength": round(rel.strength, 3),
                         "delta": round(rel.strength - before, 3),
                     })
+        audit = get_governance_recorder().record(
+            "relation.update",
+            trace_id=trace_id,
+            source=source,
+            payload={
+                "kind": kind,
+                "actors": names,
+                "weight": base,
+                "note": note,
+                "changed": changed,
+            },
+            identity=runtime_identity(
+                model_profile=model_profile,
+                provider=provider,
+                model=model,
+            ),
+        )
+        with self._lock:
+            for a, b in ((item["pair"][0], item["pair"][1]) for item in changed):
+                rel = self.get(a, b)
+                if rel.evidence:
+                    rel.evidence[-1]["evidence_id"] = audit["event_id"]
         return changed
 
     # -------------------------------------------------- 持久化恢复

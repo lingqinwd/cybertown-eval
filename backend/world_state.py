@@ -30,6 +30,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Dict, List, Optional
 
+from governance import stable_hash
+
 DEFAULT_START_GOLD = 100.0
 DEFAULT_MAP_SIZE = (15, 10)
 DEFAULT_SPAWN_RADIUS = 3.0      # 首次上报必须落在出生点这个半径内
@@ -168,6 +170,10 @@ class WorldState:
                 data["items"] = {k: dict(v) for k, v in self._items.items()}
             return copy.deepcopy(data)
 
+    def state_hash(self, player_id: Optional[str] = None) -> str:
+        """返回当前权威状态的稳定摘要，用于跨算力一致性比较。"""
+        return stable_hash(self.snapshot(player_id))
+
     # ------------------------------------------------------------------
     # 位置：客户端拥有移动，后端负责"这个位置是否允许"
     # ------------------------------------------------------------------
@@ -292,16 +298,34 @@ class WorldState:
                 raise KeyError(f"任务不存在: {quest_id}")
             self._quests[quest_id].reward_gold = float(reward_gold)
 
-    def record_event(self, actor: str, action: str, detail: Dict[str, object]) -> None:
-        """审计轨迹：谁、做了什么、结果如何。"""
+    def record_event(
+        self,
+        actor: str,
+        action: str,
+        detail: Dict[str, object],
+        *,
+        trace_id: Optional[str] = None,
+        event_id: Optional[str] = None,
+    ) -> None:
+        """审计轨迹：谁、做了什么、结果如何，以及变更后的状态摘要。"""
         with self._lock:
             self._version += 1
             self._events.append(
                 {
+                    "event_id": event_id or f"world_{self._version:06d}",
                     "seq": self._version,
                     "at": datetime.now().isoformat(timespec="seconds"),
                     "actor": actor,
                     "action": action,
+                    "trace_id": trace_id,
+                    "state_hash": stable_hash({
+                        "gold": {k: round(v, 2) for k, v in self._gold.items()},
+                        "items": {k: dict(v) for k, v in self._items.items()},
+                        "quests": [q.to_dict() for q in self._quests.values()],
+                        "positions": {k: list(v) for k, v in self._positions.items()},
+                        "map_size": list(self._map_size),
+                        "version": self._version,
+                    }),
                     "detail": copy.deepcopy(detail),
                 }
             )

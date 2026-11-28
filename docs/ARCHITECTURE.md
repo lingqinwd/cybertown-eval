@@ -22,12 +22,16 @@ flowchart LR
     subgraph 治理层
         F --> R[rules.py<br/>好感度规则 R0–R4]
         F --> A[actions.py + world_state.py<br/>动作白名单 + 权威状态]
+        F --> T[governance.py<br/>策略版本 + 状态摘要 + 证据链]
+        F --> P[governance_replay.py<br/>异构算力确定性回放]
     end
 
     F --> LOG[metrics CSV + dialogue log<br/>含分阶段计时]
+    T --> LOG2[governance_trace JSONL<br/>链哈希证据]
+    P --> R
 ```
 
-## 三层治理：模型只能提议，后端裁决
+## 四层一闭环：模型只能提议，后端裁决
 
 这是本项目与"能对话的 NPC demo"最本质的区别。
 
@@ -36,7 +40,11 @@ flowchart LR
 | 好感度 | `backend/rules.py` | 后端规则 R0–R4（有限性、单轮上下限、正向需情感证据、0–100 边界） | 只能给出一个变化量提议，被裁剪或拒绝都记进 CSV |
 | 世界状态 | `backend/world_state.py` | 只有 `actions.py` 能写 | 只能用 `<<ACTION {json}>>` 提议白名单内的动作；`grant_gold` 等直接 `forbidden` |
 | 位置 | `backend/world_state.py` | 客户端拥有移动，后端裁决「是否允许」 | 上报越界或单步超过 `max_step`（默认 5）一律拒绝并留审计 |
-| 记忆 | `backend/agents.py` | 按 `(NPC, 玩家)` 二元组隔离 | 无法跨玩家读取；检索与写入都按该键归属 |
+| 记忆 | `backend/agents.py` / `memory_ledger.py` | 按 `(NPC, 玩家)` 二元组隔离 | 无法跨玩家读取；记录带来源、可信度、来源引用、有效期和 `trace_id` |
+
+动作裁决、关系事件和对话提交都写入治理证据链。每条证据包含策略版本、模型/硬件标签、载荷哈希和前一条事件的链哈希，便于验证日志是否被改写。
+
+跨算力回放使用相同的 `WorldState` 和动作序列，只比较后端决定性结果。模型可以输出不同文本，但同一策略下的接受/拒绝代码、效果列表和状态摘要应保持一致。
 
 动作白名单（`backend/actions.py`）：
 

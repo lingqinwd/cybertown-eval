@@ -19,6 +19,7 @@ Then in the backend shell:
 """
 
 import os
+import threading
 import time
 import uuid
 
@@ -32,6 +33,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 MODEL_ID = os.getenv("SERVE_MODEL_ID", "Qwen/Qwen2.5-1.5B-Instruct")
 PORT = int(os.getenv("SERVE_PORT", "8001"))
 MAX_NEW_DEFAULT = int(os.getenv("SERVE_MAX_NEW_TOKENS", "256"))
+MAX_INPUT_TOKENS = int(os.getenv("SERVE_MAX_INPUT_TOKENS", "8192"))
+GENERATION_LOCK = threading.Lock()
 
 
 def pick_device() -> str:
@@ -119,7 +122,13 @@ class ChatRequest(BaseModel):
 
 @APP.get("/health")
 def health() -> Dict[str, Any]:
-    return {"status": "ok", "model": MODEL_ID, "device": str(DEVICE)}
+    return {
+        "status": "ok",
+        "model": MODEL_ID,
+        "device": str(DEVICE),
+        "max_input_tokens": MAX_INPUT_TOKENS,
+        "max_new_tokens": MAX_NEW_DEFAULT,
+    }
 
 
 @APP.get("/v1/models")
@@ -138,7 +147,12 @@ def chat_completions(req: ChatRequest) -> Dict[str, Any]:
     prompt = TOKENIZER.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True
     )
-    inputs = TOKENIZER(prompt, return_tensors="pt").to(DEVICE)
+    inputs = TOKENIZER(
+        prompt,
+        return_tensors="pt",
+        truncation=True,
+        max_length=MAX_INPUT_TOKENS,
+    ).to(DEVICE)
 
     temperature = req.temperature if req.temperature is not None else 0.7
     max_new = req.max_tokens or MAX_NEW_DEFAULT
@@ -152,8 +166,9 @@ def chat_completions(req: ChatRequest) -> Dict[str, Any]:
     else:
         gen_kwargs.update(do_sample=False)
 
-    with torch.no_grad():
-        out = MODEL.generate(**inputs, **gen_kwargs)
+    with GENERATION_LOCK:
+        with torch.no_grad():
+            out = MODEL.generate(**inputs, **gen_kwargs)
 
     n_prompt = int(inputs["input_ids"].shape[1])
     text = TOKENIZER.decode(out[0][n_prompt:], skip_special_tokens=True)

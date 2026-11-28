@@ -301,6 +301,7 @@ class ScenarioEngine:
                 [str(a) for a in actors],
                 weight=p.get("weight"),
                 note=str(p.get("note") or f"scenario:{self.scenario.scenario_id}"),
+                source="scenario",
             )
             pairs = ", ".join(f"{c['pair'][0]}↔{c['pair'][1]}={c['strength']}"
                               for c in changed)
