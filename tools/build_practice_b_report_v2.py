@@ -173,7 +173,7 @@ def prepare_template() -> Document:
     # Cover slots. Keep unknown student metadata as fillable placeholders.
     replace_para_text(doc.paragraphs[2], "赛博小镇：多智能体叙事系统的可治理性设计", bold=False, size=16)
     replace_para_text(doc.paragraphs[8], "类型：工程实践 B（自命题型）", size=11)
-    replace_para_text(doc.paragraphs[9], "正文字数：约 8,400 字", size=11)
+    replace_para_text(doc.paragraphs[9], "正文字数：约 8,500 字", size=11)
     replace_para_text(doc.paragraphs[10], "开源档位：系统级候选", size=11)
     replace_para_text(doc.paragraphs[11], "仓库链接：https://github.com/lingqinwd/cybertown-eval", size=10)
     replace_para_text(doc.paragraphs[12], "提交日期：2026-11-29", size=11)
