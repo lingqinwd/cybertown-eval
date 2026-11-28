@@ -62,6 +62,7 @@ def pick_dtype(device: str):
 def load_model():
     device = pick_device()
     dtype = pick_dtype(device)
+    device_map = "auto" if device == "cuda" else device
     print(f"[serve] loading {MODEL_ID}  target={device}  dtype={dtype}", flush=True)
     if device == "cpu" and torch.cuda.is_available():
         print("[serve] NOTE: GPU visible but SERVE_DEVICE=cpu -> CPU mode", flush=True)
@@ -79,12 +80,12 @@ def load_model():
     for kw in ("dtype", "torch_dtype"):
         try:
             model = AutoModelForCausalLM.from_pretrained(
-                MODEL_ID, device_map=device, **{kw: dtype}
+                MODEL_ID, device_map=device_map, **{kw: dtype}
             )
             break
         except Exception as exc:  # noqa: BLE001
             last = exc
-            print(f"[serve] device_map={device} with {kw}= failed: {exc}", flush=True)
+            print(f"[serve] device_map={device_map} with {kw}= failed: {exc}", flush=True)
 
     if model is None:
         # Last resort: plain load, then move manually (no accelerate needed).

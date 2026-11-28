@@ -28,7 +28,7 @@ class Settings:
     API_PORT = 8000
     
     # NPC配置
-    NPC_UPDATE_INTERVAL = 30  # NPC状态更新间隔(秒)
+    NPC_UPDATE_INTERVAL = int(os.getenv("CYBERTOWN_NPC_UPDATE_INTERVAL", "30"))  # NPC状态更新间隔(秒)
     
     # LLM配置 (从环境变量读取)
     # HelloAgents 使用 OpenAI 兼容接口，DeepSeek、Qwen 等服务只需要切换
