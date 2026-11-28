@@ -33,7 +33,7 @@ CYBERTOWN_NPC_UPDATE_INTERVAL=3600
 ```bash
 cd /data/czy/cybertown-eval
 set -a; . ./cybertown-eval.env; set +a
-bash /data/czy/runtime/h100_network/with_network.sh \
+bash /data/czy/PneumoniaHBoV-MAS/runtime/h100_network/with_network.sh \
   .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 28083
 ```
 
@@ -61,7 +61,7 @@ CYBERTOWN_STARTUP_BATCH=off
 ```dotenv
 MODEL_PROFILE=local_h100
 LLM_PROVIDER=openai
-LLM_BASE_URL=http://127.0.0.1:8001/v1
+LLM_BASE_URL=http://127.0.0.1:28081/v1
 LLM_API_KEY=local
 LLM_MODEL_ID=Qwen/Qwen3-8B
 CYBERTOWN_HARDWARE_PROFILE=H100
@@ -73,7 +73,7 @@ CYBERTOWN_HARDWARE_PROFILE=H100
 SERVE_MODEL_ID=Qwen/Qwen3-8B \
 SERVE_DEVICE=cuda \
 SERVE_DTYPE=bfloat16 \
-SERVE_PORT=8001 \
+SERVE_PORT=28081 \
 SERVE_ENABLE_THINKING=0 \
 python serve_qwen.py
 ```
