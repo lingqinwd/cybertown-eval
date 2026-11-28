@@ -4,6 +4,7 @@ pydantic>=2.8
 python-dotenv>=1.0
 sentence-transformers>=3.0
 openai>=1.50
+PyYAML>=6.0
 
 # Optional local H100 8B profile (serve_qwen.py)
 torch>=2.6

@@ -49,6 +49,9 @@ class NPCInfo(BaseModel):
     location: str = Field(..., description="NPC位置")
     activity: str = Field(..., description="当前活动")
     available: bool = Field(default=True, description="是否可对话")
+    profile_id: Optional[str] = Field(default=None, description="数据目录中的角色 profile")
+    district: Optional[str] = Field(default=None, description="所在街区 ID")
+    visual_tag: Optional[str] = Field(default=None, description="客户端视觉标签")
 
 class NPCStatusResponse(BaseModel):
     """NPC状态响应"""

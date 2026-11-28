@@ -14,6 +14,46 @@ OPENAI_API_KEY=...
 
 文件权限应为 `600`。未显式设置 `MODEL_PROFILE` 时，只要检测到 `OPENAI_API_KEY`，项目默认使用官方 OpenAI 兼容接口。服务只读取当前项目子进程的环境变量。
 
+## DeepSeek API
+
+DeepSeek 与医疗项目的 OpenAI 配置保持独立。用户如需切换到 DeepSeek，在
+`/data/czy/cybertown-eval/cybertown-eval.env` 中填写以下项目级配置：
+
+```dotenv
+MODEL_PROFILE=deepseek
+DEEPSEEK_API_KEY=你的DeepSeek密钥
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+CYBERTOWN_STARTUP_BATCH=off
+CYBERTOWN_NPC_UPDATE_INTERVAL=3600
+```
+
+启动后端时只让当前子进程继承项目网络变量：
+
+```bash
+cd /data/czy/cybertown-eval
+set -a; . ./cybertown-eval.env; set +a
+bash /data/czy/runtime/h100_network/with_network.sh \
+  .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 28083
+```
+
+端口 `28083` 是示例隔离端口。切换前先检查端口和资源，不能停止其他项目服务。
+
+## 本地 Ollama 1.5B
+
+如果本地电脑已经有 `qwen2.5:1.5b`，把以下内容写入项目自己的环境文件即可：
+
+```dotenv
+MODEL_PROFILE=local
+LLM_PROVIDER=openai
+LLM_BASE_URL=http://127.0.0.1:11434/v1
+LLM_API_KEY=ollama
+LLM_MODEL_ID=qwen2.5:1.5b
+CYBERTOWN_STARTUP_BATCH=off
+```
+
+若模型尚未存在，可在本地 Ollama 环境执行 `ollama pull qwen2.5:1.5b`。该下载只影响本地 Ollama，不会写入 H100 项目目录。
+
 ## H100 本地 8B 模型
 
 项目自带 `serve_qwen.py`，支持使用 Transformers 提供 OpenAI 兼容接口。示例配置：

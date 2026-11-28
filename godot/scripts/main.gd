@@ -8,6 +8,7 @@ extends Node2D
 
 # API客户端
 var api_client: Node = null
+var catalog_panel: Control = null
 
 # NPC状态更新计时器
 var status_update_timer: float = 0.0
@@ -30,6 +31,14 @@ func _ready():
 	else:
 		print("[WARN] 关系面板脚本未找到")
 
+	var catalog_panel_script: GDScript = load("res://scripts/town_catalog_panel.gd")
+	if catalog_panel_script:
+		catalog_panel = catalog_panel_script.new()
+		catalog_panel.name = "TownCatalogPanel"
+		ui_layer.add_child(catalog_panel)
+	else:
+		print("[WARN] 世界目录面板脚本未找到")
+
 	# 自动化截图（仅当设置了 CYBERTOWN_SHOT 时启用）：导出视口图像后退出
 	if not OS.get_environment("CYBERTOWN_SHOT").is_empty():
 		_auto_screenshot()
@@ -38,9 +47,12 @@ func _ready():
 	api_client = get_node_or_null("/root/APIClient")
 	if api_client:
 		api_client.npc_status_received.connect(_on_npc_status_received)
+		if catalog_panel and api_client.has_signal("world_catalog_received"):
+			api_client.world_catalog_received.connect(catalog_panel.set_catalog)
 		
 		# 立即获取一次NPC状态
 		api_client.get_npc_status()
+		api_client.get_world_catalog()
 	else:
 		print("[ERROR] API客户端未找到")
 

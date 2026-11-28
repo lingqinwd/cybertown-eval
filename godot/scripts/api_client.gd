@@ -7,11 +7,13 @@ signal chat_metrics_received(metrics: Dictionary)
 signal chat_error(error_message: String)
 signal npc_status_received(dialogues: Dictionary)
 signal npc_list_received(npcs: Array)
+signal world_catalog_received(catalog: Dictionary)
 
 # HTTP请求节点
 var http_chat: HTTPRequest
 var http_status: HTTPRequest
 var http_npcs: HTTPRequest
+var http_catalog: HTTPRequest
 var chat_started_at_ms: int = 0
 
 func _ready():
@@ -19,15 +21,18 @@ func _ready():
 	http_chat = HTTPRequest.new()
 	http_status = HTTPRequest.new()
 	http_npcs = HTTPRequest.new()
+	http_catalog = HTTPRequest.new()
 	
 	add_child(http_chat)
 	add_child(http_status)
 	add_child(http_npcs)
+	add_child(http_catalog)
 	
 	# 连接信号
 	http_chat.request_completed.connect(_on_chat_request_completed)
 	http_status.request_completed.connect(_on_status_request_completed)
 	http_npcs.request_completed.connect(_on_npcs_request_completed)
+	http_catalog.request_completed.connect(_on_catalog_request_completed)
 	
 	print("[INFO] API客户端初始化完成")
 
@@ -130,6 +135,14 @@ func get_npc_list() -> void:
 	if error != OK:
 		print("[ERROR] 获取NPC列表失败: ", error)
 
+func get_world_catalog() -> void:
+	"""获取地图、地标、道具和角色目录。"""
+	if Config.API_BASE_URL.is_empty():
+		return
+	var error = http_catalog.request(Config.API_BASE_URL + "/world/catalog")
+	if error != OK:
+		print("[ERROR] 获取世界目录失败: ", error)
+
 func _on_npcs_request_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	"""处理NPC列表响应"""
 	if response_code != 200:
@@ -149,3 +162,13 @@ func _on_npcs_request_completed(_result: int, response_code: int, _headers: Pack
 		var npcs = response["npcs"]
 		print("[INFO] 收到NPC列表: ", npcs.size(), "个NPC")
 		npc_list_received.emit(npcs)
+
+func _on_catalog_request_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if response_code != 200:
+		print("[WARN] 世界目录请求失败: HTTP ", response_code)
+		return
+	var json = JSON.new()
+	if json.parse(body.get_string_from_utf8()) != OK or not (json.data is Dictionary):
+		print("[WARN] 世界目录响应解析失败")
+		return
+	world_catalog_received.emit(json.data)

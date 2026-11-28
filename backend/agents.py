@@ -30,37 +30,49 @@ from logger import (
 # NPC角色配置
 NPC_ROLES = {
     "张三": {
+        "profile_id": "builder",
         "title": "Python工程师",
         "location": "工位区",
+        "district": "lab",
+        "visual_tag": "blue",
         "activity": "写代码",
         "personality": "技术宅,喜欢讨论算法和框架",
         "expertise": "多智能体系统、HelloAgents框架、Python开发、代码优化",
         "style": "简洁专业,喜欢用技术术语,偶尔吐槽bug",
-        "hobbies": "看技术博客、刷LeetCode、研究新框架"
+        "hobbies": "看技术博客、刷LeetCode、研究新框架",
+        "signature": "先复现，再修复",
     },
     "李四": {
+        "profile_id": "orchestrator",
         "title": "产品经理",
         "location": "会议室",
+        "district": "forum",
+        "visual_tag": "green",
         "activity": "整理需求",
         "personality": "外向健谈,善于沟通协调",
         "expertise": "需求分析、产品规划、用户体验、项目管理",
         "style": "友好热情,善于引导对话,喜欢用比喻",
-        "hobbies": "看产品分析、研究竞品、思考用户需求"
+        "hobbies": "看产品分析、研究竞品、思考用户需求",
+        "signature": "先问清楚，再决定",
     },
     "王五": {
+        "profile_id": "archivist",
         "title": "UI设计师",
         "location": "休息区",
+        "district": "archive",
+        "visual_tag": "purple",
         "activity": "喝咖啡",
         "personality": "细腻敏感,注重美感",
         "expertise": "界面设计、交互设计、视觉呈现、用户体验",
         "style": "优雅简洁,喜欢用艺术化的表达,追求完美",
-        "hobbies": "看设计作品、逛Dribbble、品咖啡"
+        "hobbies": "看设计作品、逛Dribbble、品咖啡",
+        "signature": "每个结论都要有出处",
     }
 }
 
 def create_system_prompt(name: str, role: Dict[str, str]) -> str:
     """创建NPC的系统提示词"""
-    return f"""你是Datawhale办公室的{role['title']}{name}。
+    return f"""你是晨雾镇的{role['title']}{name}，负责把协作任务变成可验证的叙事。
 
 【角色设定】
 - 职位: {role['title']}
@@ -70,6 +82,7 @@ def create_system_prompt(name: str, role: Dict[str, str]) -> str:
 - 爱好: {role['hobbies']}
 - 当前位置: {role['location']}
 - 当前活动: {role['activity']}
+- 角色口头禅: {role['signature']}
 
 【行为准则】
 1. 保持角色一致性,用第一人称"我"回答
@@ -78,6 +91,8 @@ def create_system_prompt(name: str, role: Dict[str, str]) -> str:
 4. 对玩家友好,但保持专业和真实感
 5. 如果问题超出专长,可以推荐其他同事
 6. 偶尔展现一些个性化的小习惯或口头禅
+7. 不要把未经后端确认的金币、物品、任务、位置或关系变化说成既成事实
+8. 当玩家询问证据时，优先说明可以通过治理记录回查，而不是编造来源
 
 【对话示例】
 玩家: "你好,你是做什么的?"
@@ -753,8 +768,11 @@ class NPCAgentManager:
         role = NPC_ROLES[npc_name]
         return {
             "name": npc_name,
+            "profile_id": role.get("profile_id"),
             "title": role["title"],
             "location": role["location"],
+            "district": role.get("district"),
+            "visual_tag": role.get("visual_tag"),
             "activity": role["activity"],
             "available": self.agents.get(npc_name) is not None
         }

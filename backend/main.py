@@ -23,6 +23,7 @@ from governance import (
     hardware_profile,
     runtime_identity,
 )
+from town_catalog import catalog_hash, get_catalog, item_catalog
 
 # 生命周期管理
 @asynccontextmanager
@@ -145,7 +146,37 @@ async def governance_status():
             policy_version=settings.GOVERNANCE_POLICY_VERSION,
         ),
         "recorder": get_governance_recorder().describe(),
+        "world_catalog": {
+            "schema_version": get_catalog().get("schema_version"),
+            "town_id": get_catalog().get("town_id"),
+            "catalog_hash": catalog_hash(),
+        },
     }
+
+
+@app.get("/world/catalog")
+async def world_catalog():
+    """返回地图、街区、地标、道具和 NPC 视觉元数据及稳定摘要。"""
+    return get_catalog()
+
+
+@app.get("/world/items")
+async def world_items(player_id: str = "player"):
+    """返回可展示道具目录与当前玩家的权威数量。"""
+    from world_state import get_world_state
+
+    state = get_world_state()
+    state.ensure_player(player_id)
+    quantities = state.items_of(player_id)
+    items = []
+    for item in item_catalog():
+        item_id = str(item.get("id") or "")
+        item = dict(item)
+        item["quantity"] = int(quantities.get(item_id, quantities.get(item.get("display_name"), 0)))
+        items.append(item)
+    return {"player_id": player_id, "catalog_hash": catalog_hash(), "items": items,
+            "untyped_quantities": {k: v for k, v in quantities.items()
+                                    if not any(i.get("display_name") == k for i in items)}}
 
 
 @app.get("/governance/trace/{trace_id}")

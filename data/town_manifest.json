@@ -1,0 +1,35 @@
+{
+  "schema_version": "2.0",
+  "town_id": "mistline-town",
+  "name": "晨雾镇",
+  "tagline": "让每一次对话都能回到同一个可验证的世界",
+  "map": {
+    "id": "mistline-hub",
+    "display_name": "晨雾镇协作中枢",
+    "size": [15, 10],
+    "spawn": [1, 8],
+    "districts": [
+      {"id": "lab", "name": "协作实验室", "purpose": "编写代码、运行治理回放和验证世界规则", "anchor": [3, 4], "accent": "#2F6FD0"},
+      {"id": "forum", "name": "关系广场", "purpose": "观察 NPC 关系事件和共同任务", "anchor": [7, 4], "accent": "#2E9E5B"},
+      {"id": "archive", "name": "记忆档案馆", "purpose": "查看来源、可信度和纠正后的记忆", "anchor": [11, 6], "accent": "#8C5AC8"},
+      {"id": "relay", "name": "证据回放台", "purpose": "比较 H100、本地工作站与云端 profile 的裁决摘要", "anchor": [2, 2], "accent": "#E8952E"}
+    ]
+  },
+  "props": [
+    {"id": "evidence_console", "name": "证据回放台", "kind": "governance", "district": "relay", "interaction": "查看一次 trace 的输入、提议、裁决和状态摘要"},
+    {"id": "memory_shelf", "name": "记忆档案架", "kind": "memory", "district": "archive", "interaction": "筛选 active、corrected、forgotten 记忆"},
+    {"id": "relation_beacon", "name": "关系信标", "kind": "relation", "district": "forum", "interaction": "查看关系变化的事件证据"},
+    {"id": "quest_board", "name": "任务公告板", "kind": "quest", "district": "lab", "interaction": "接取任务，按权威物品和前置条件完成任务"}
+  ],
+  "items": [
+    {"id": "code_review_report", "display_name": "代码评审报告", "kind": "evidence", "description": "可以交付给协作实验室任务的审计材料"},
+    {"id": "debug_log", "display_name": "调试日志", "kind": "evidence", "description": "记录一次可复现问题的过程线索"},
+    {"id": "design_draft", "display_name": "设计稿", "kind": "artifact", "description": "关系广场任务需要的设计资产"},
+    {"id": "trace_token", "display_name": "证据索引牌", "kind": "governance", "description": "指向一条叙事证据链的短索引，不携带密钥"}
+  ],
+  "npc_profiles": {
+    "张三": {"profile_id": "builder", "district": "lab", "visual_tag": "blue", "signature": "先复现，再修复", "backstory": "负责把模型提议转成可测试的工程变更"},
+    "李四": {"profile_id": "orchestrator", "district": "forum", "visual_tag": "green", "signature": "先问清楚，再决定", "backstory": "负责把任务、关系和玩家目标组织成可执行的叙事"},
+    "王五": {"profile_id": "archivist", "district": "archive", "visual_tag": "purple", "signature": "每个结论都要有出处", "backstory": "负责把记忆、关系变化和证据链呈现给玩家"}
+  }
+}

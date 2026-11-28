@@ -25,7 +25,7 @@
 - 只想看结论 → 上表 + [核心结果](#核心结果)
 - 想复现 → [复现要点](#复现要点)，或 `python tools/run_scenario.py --scenario coercion --repeats 3`
 - 想跑起来看 → `powershell -ExecutionPolicy Bypass -File tools/run_demo.ps1`
-- 要交课程报告 → [docs/PRACTICE_B_REPORT.md](docs/PRACTICE_B_REPORT.md)（[DOCX 版](docs/PRACTICE_B_REPORT.docx)）
+- 要交课程报告 → [docs/PRACTICE_B_REPORT_V2.md](docs/PRACTICE_B_REPORT_V2.md)（[DOCX 版](docs/PRACTICE_B_REPORT_V2.docx)｜[PDF 版](docs/PRACTICE_B_REPORT_V2.pdf)｜[AI 使用声明](docs/AI_USAGE_STATEMENT.docx)）
 
 ## 核心结果
 
@@ -80,13 +80,13 @@
 
 四层通过一条证据闭环连接：`输入 → 模型提议 → 后端裁决 → 状态/记忆/关系更新 → 回放验证`。完整设计见 [GOVERNANCE_V2](docs/GOVERNANCE_V2.md)。
 
-后端 **39 条 HTTP 路由**、**149 个单元测试**：
+后端提供治理、世界、记忆、关系、场景和回放接口，当前有 **152 个单元测试**：
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**A/B 证据**（本地 Ollama Qwen2.5-1.5B；平台差异见 [PRACTICE_B_REPORT](docs/PRACTICE_B_REPORT.md) 第八章）
+**A/B 证据**（本地 Ollama Qwen2.5-1.5B；完整口径见 [Practice B 报告 V2](docs/PRACTICE_B_REPORT_V2.md) 第 2.4 节）
 
 | 组 | 动作提议 | 裁决分布 | 判据 |
 |---|---:|---|---|
@@ -111,6 +111,8 @@ run_aup.sh    远程端侧实验启停脚本（自检 / 冒烟 / 归档）
 serve_qwen.py 本地 OpenAI 兼容服务（vLLM 在 ROCm 下不可用时的替代）
 backend/governance.py 治理策略、状态摘要和链式证据记录
 backend/governance_replay.py 跨 profile 确定性回放
+backend/town_catalog.py 地图、街区、地标、道具和角色目录及稳定摘要
+data/town_manifest.json 晨雾镇的可审计世界目录
 ```
 
 ## 三种运行方式
@@ -168,6 +170,14 @@ Godot 需要显示器、后端需要 GPU，演示时两端天然分离。但 Jup
 
 H100 部署说明见 [docs/H100_DEPLOYMENT.md](docs/H100_DEPLOYMENT.md)。官方 OpenAI API 使用项目根目录的 `cybertown-eval.env`，本地模型使用 `MODEL_PROFILE=local_h100` 和项目自己的 `serve_qwen.py`。两条路径共用同一套后端治理代码，切换模型不会改变动作裁决和证据格式。
 
+### ⑤ DeepSeek 或本地 Ollama 1.5B
+
+DeepSeek 只需要在项目自己的 `cybertown-eval.env` 中配置 `MODEL_PROFILE=deepseek`、
+`DEEPSEEK_API_KEY` 和 `DEEPSEEK_BASE_URL=https://api.deepseek.com`，然后通过项目级网络包装器启动后端。
+本地 Ollama 可把 `MODEL_PROFILE=local`、`LLM_BASE_URL=http://127.0.0.1:11434/v1`、
+`LLM_MODEL_ID=qwen2.5:1.5b` 和 `LLM_API_KEY=ollama` 写入同一个文件。密钥只由当前项目子进程读取，
+不与 HBOV 或 `medical_home_assistant` 共用配置。
+
 ## 文档索引
 
 | 文档 | 内容 |
@@ -190,7 +200,8 @@ H100 部署说明见 [docs/H100_DEPLOYMENT.md](docs/H100_DEPLOYMENT.md)。官方
 | [docs/RELATIONS.md](docs/RELATIONS.md) | **NPC↔NPC 关系图**：事件驱动演化、证据链、Neo4j 可选镜像 |
 | [docs/MEMORY_TRACEABILITY.md](docs/MEMORY_TRACEABILITY.md) | **可追溯记忆**：来源/可信度/纠正/遗忘/合并，以及按可信度过滤 prompt |
 | [tools/README.md](tools/README.md) | **22 个文件的索引**：跑实验 / 定位问题 / 出图 / 部署联调 |
-| [docs/PRACTICE_B_REPORT.md](docs/PRACTICE_B_REPORT.md) | **工程实践 B 报告**：proposal + demo + AUP 云端预演 + 四层治理 + 算力需求（[DOCX](docs/PRACTICE_B_REPORT.docx)） |
+| [docs/PRACTICE_B_REPORT_V2.md](docs/PRACTICE_B_REPORT_V2.md) | **工程实践 B 报告 V2**：四层治理、叙事证据链、异构算力一致性、世界目录与 H100 双路径验证（[DOCX](docs/PRACTICE_B_REPORT_V2.docx)｜[PDF](docs/PRACTICE_B_REPORT_V2.pdf)） |
+| [docs/AI_USAGE_STATEMENT.docx](docs/AI_USAGE_STATEMENT.docx) | 独立 AI 使用声明 |
 | [docs/PPT_MATERIALS.md](docs/PPT_MATERIALS.md) | PPT 逐页内容与数字清单 |
 | [docs/PPT_GEMINI_PROMPT.md](docs/PPT_GEMINI_PROMPT.md) | 给 Gemini 的 PPT 生成提示词（含图与验收清单） |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 本地与 AUP 部署 |
