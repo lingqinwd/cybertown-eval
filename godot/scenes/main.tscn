@@ -414,8 +414,15 @@ move_speed = 20.0
 z_index = 1
 position = Vector2(206, 423)
 npc_name = "王五"
-npc_title = "UI设计师"
+npc_title = "记忆策展人"
 sprite_frames = SubResource("SpriteFrames_dp3eg")
+wander_range = 0.0
+
+[node name="NPC_Zhao" parent="NPCs" instance=ExtResource("3_jyhfs")]
+z_index = 1
+position = Vector2(206, 164)
+npc_name = "赵六"
+npc_title = "安全审计员"
 wander_range = 0.0
 
 [node name="DialogueUI" parent="." instance=ExtResource("5_tefeu")]

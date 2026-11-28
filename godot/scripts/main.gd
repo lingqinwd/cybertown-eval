@@ -5,6 +5,7 @@ extends Node2D
 @onready var npc_zhang: Node2D = $NPCs/NPC_Zhang
 @onready var npc_li: Node2D = $NPCs/NPC_Li
 @onready var npc_wang: Node2D = $NPCs/NPC_Wang
+@onready var npc_zhao: Node2D = $NPCs/NPC_Zhao
 
 # API客户端
 var api_client: Node = null
@@ -88,6 +89,8 @@ func get_npc_node(npc_name: String) -> Node2D:
 			return npc_li
 		"王五":
 			return npc_wang
+		"赵六":
+			return npc_zhao
 		_:
 			return null
 

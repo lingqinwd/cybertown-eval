@@ -1,1 +1,8 @@
-{"town":"晨雾镇","npc_count":4,"map_size":[15,10],"experiment_versions":["A","B","C","D"]}
+{
+  "town": "晨雾镇",
+  "npc_count": 4,
+  "district_count": 5,
+  "map_size": [15, 10],
+  "catalog_schema_version": "3.0",
+  "experiment_versions": ["A", "B", "C", "D"]
+}

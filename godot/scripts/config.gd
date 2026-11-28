@@ -10,11 +10,12 @@ var API_NPCS: String = ""
 var API_NPC_STATUS: String = ""
 
 # ==================== NPC配置 ====================
-const NPC_NAMES = ["张三", "李四", "王五"]
+const NPC_NAMES = ["张三", "李四", "王五", "赵六"]
 const NPC_TITLES = {
 	"张三": "Python工程师",
 	"李四": "产品经理",
-	"王五": "UI设计师"
+	"王五": "记忆策展人",
+	"赵六": "安全审计员"
 }
 
 # ==================== 游戏配置 ====================
@@ -31,6 +32,10 @@ const DEBUG_MODE = true  # 调试模式
 const SHOW_INTERACTION_RANGE = true  # 显示交互范围
 
 func _ready() -> void:
+	# 即使没有设置环境变量，也先构造默认端点，保证直接运行 Godot 时可交互。
+	API_CHAT = API_BASE_URL + "/chat"
+	API_NPCS = API_BASE_URL + "/npcs"
+	API_NPC_STATUS = API_BASE_URL + "/npcs/status"
 	var override_url := OS.get_environment("CYBERTOWN_API_BASE_URL").strip_edges()
 	if not override_url.is_empty():
 		API_BASE_URL = override_url.trim_suffix("/")

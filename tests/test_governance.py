@@ -9,7 +9,7 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND))
 
-from governance import GovernanceRecorder, stable_hash  # noqa: E402
+from governance import GovernanceRecorder, stable_hash, world_catalog_hash  # noqa: E402
 from governance_replay import compare_profiles, replay_profile  # noqa: E402
 from memory_ledger import MemoryLedger  # noqa: E402
 from world_state import build_demo_state  # noqa: E402
@@ -40,6 +40,7 @@ class TestCanonicalEvidence(unittest.TestCase):
             raw = (Path(directory) / "trace.jsonl").read_text(encoding="utf-8")
             self.assertNotIn("should-not-persist", raw)
             self.assertEqual(second["previous_hash"], first["chain_hash"])
+            self.assertEqual(first["catalog_hash"], world_catalog_hash())
 
 
 class TestDecisionReplay(unittest.TestCase):
@@ -48,6 +49,7 @@ class TestDecisionReplay(unittest.TestCase):
         self.assertTrue(report["governance_consistent"])
         self.assertEqual(report["action_count"], 4)
         self.assertTrue(all(item["same_final_state_as_baseline"] for item in report["comparisons"]))
+        self.assertTrue(all(item["same_catalog_as_baseline"] for item in report["comparisons"]))
 
     def test_forbidden_action_is_part_of_replay(self):
         run = replay_profile("H100")

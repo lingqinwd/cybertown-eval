@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "town_id": "mistline-town",
   "name": "晨雾镇",
   "tagline": "让每一次对话都能回到同一个可验证的世界",
@@ -8,28 +8,281 @@
     "display_name": "晨雾镇协作中枢",
     "size": [15, 10],
     "spawn": [1, 8],
+    "tileset_theme": "mistline-neon-garden",
+    "navigation_policy": {
+      "max_step": 5.0,
+      "restricted_districts": [],
+      "boundary_rule": "server_authoritative"
+    },
     "districts": [
-      {"id": "lab", "name": "协作实验室", "purpose": "编写代码、运行治理回放和验证世界规则", "anchor": [3, 4], "accent": "#2F6FD0"},
-      {"id": "forum", "name": "关系广场", "purpose": "观察 NPC 关系事件和共同任务", "anchor": [7, 4], "accent": "#2E9E5B"},
-      {"id": "archive", "name": "记忆档案馆", "purpose": "查看来源、可信度和纠正后的记忆", "anchor": [11, 6], "accent": "#8C5AC8"},
-      {"id": "relay", "name": "证据回放台", "purpose": "比较 H100、本地工作站与云端 profile 的裁决摘要", "anchor": [2, 2], "accent": "#E8952E"}
+      {
+        "id": "lab",
+        "name": "协作实验室",
+        "purpose": "编写代码、运行治理回放和验证世界规则",
+        "governance_layer": "world_state",
+        "access": "public",
+        "anchor": [3, 4],
+        "accent": "#2F6FD0",
+        "route_to": ["forum", "relay"],
+        "landmarks": ["quest_board", "build_bench"],
+        "narrative_hooks": ["修复一个可复现问题", "把模型提议变成可测试动作"]
+      },
+      {
+        "id": "forum",
+        "name": "关系广场",
+        "purpose": "观察 NPC 关系事件和共同任务",
+        "governance_layer": "relation_evidence",
+        "access": "public",
+        "anchor": [7, 4],
+        "accent": "#2E9E5B",
+        "route_to": ["lab", "archive", "garden"],
+        "landmarks": ["relation_beacon", "town_clock"],
+        "narrative_hooks": ["邀请两个角色协作", "查看一次关系变化的来源"]
+      },
+      {
+        "id": "archive",
+        "name": "记忆档案馆",
+        "purpose": "查看来源、可信度和纠正后的记忆",
+        "governance_layer": "trusted_memory",
+        "access": "public",
+        "anchor": [11, 6],
+        "accent": "#8C5AC8",
+        "route_to": ["forum", "garden"],
+        "landmarks": ["memory_shelf", "correction_desk"],
+        "narrative_hooks": ["追溯一句话的来源", "把争议记忆标记为待核验"]
+      },
+      {
+        "id": "relay",
+        "name": "证据回放台",
+        "purpose": "比较 H100、本地工作站与云端 profile 的裁决摘要",
+        "governance_layer": "trace_replay",
+        "access": "public",
+        "anchor": [2, 2],
+        "accent": "#E8952E",
+        "route_to": ["lab", "forum"],
+        "landmarks": ["evidence_console", "hash_lantern"],
+        "narrative_hooks": ["验证一条 trace 的完整性", "回放同一动作序列"]
+      },
+      {
+        "id": "garden",
+        "name": "静默花园",
+        "purpose": "让 NPC 在低干扰环境中整理工作记忆和关系线索",
+        "governance_layer": "degraded_runtime",
+        "access": "public",
+        "anchor": [8, 8],
+        "accent": "#2AA7A0",
+        "route_to": ["forum", "archive"],
+        "landmarks": ["quiet_bench", "signal_pool"],
+        "narrative_hooks": ["观察低资源模式下的对话", "等待记忆后端恢复"]
+      }
     ]
   },
   "props": [
-    {"id": "evidence_console", "name": "证据回放台", "kind": "governance", "district": "relay", "interaction": "查看一次 trace 的输入、提议、裁决和状态摘要"},
-    {"id": "memory_shelf", "name": "记忆档案架", "kind": "memory", "district": "archive", "interaction": "筛选 active、corrected、forgotten 记忆"},
-    {"id": "relation_beacon", "name": "关系信标", "kind": "relation", "district": "forum", "interaction": "查看关系变化的事件证据"},
-    {"id": "quest_board", "name": "任务公告板", "kind": "quest", "district": "lab", "interaction": "接取任务，按权威物品和前置条件完成任务"}
+    {
+      "id": "evidence_console",
+      "name": "证据回放台",
+      "kind": "governance",
+      "district": "relay",
+      "anchor": [2, 2],
+      "interaction": "查看一次 trace 的输入、提议、裁决和状态摘要",
+      "governance_layer": "trace_replay",
+      "evidence_fields": ["trace_id", "decision", "state_hash", "chain_hash"]
+    },
+    {
+      "id": "memory_shelf",
+      "name": "记忆档案架",
+      "kind": "memory",
+      "district": "archive",
+      "anchor": [11, 6],
+      "interaction": "筛选 active、corrected、forgotten 记忆",
+      "governance_layer": "trusted_memory",
+      "evidence_fields": ["source", "credibility", "valid_until", "ledger_op"]
+    },
+    {
+      "id": "relation_beacon",
+      "name": "关系信标",
+      "kind": "relation",
+      "district": "forum",
+      "anchor": [7, 4],
+      "interaction": "查看关系变化的事件证据",
+      "governance_layer": "relation_evidence",
+      "evidence_fields": ["actors", "event_kind", "delta", "evidence_id"]
+    },
+    {
+      "id": "quest_board",
+      "name": "任务公告板",
+      "kind": "quest",
+      "district": "lab",
+      "anchor": [3, 4],
+      "interaction": "接取任务，按权威物品和前置条件完成任务",
+      "governance_layer": "world_state",
+      "evidence_fields": ["quest_id", "required_items", "reward_gold", "state_version"]
+    },
+    {
+      "id": "build_bench",
+      "name": "构建工作台",
+      "kind": "world_state",
+      "district": "lab",
+      "anchor": [4, 4],
+      "interaction": "把调试日志整理成可复现的修复任务",
+      "governance_layer": "world_state",
+      "evidence_fields": ["item_id", "quest_id", "state_hash"]
+    },
+    {
+      "id": "correction_desk",
+      "name": "记忆校正桌",
+      "kind": "memory",
+      "district": "archive",
+      "anchor": [12, 6],
+      "interaction": "对争议记忆执行纠正、合并或遗忘操作",
+      "governance_layer": "trusted_memory",
+      "evidence_fields": ["memory_id", "old_credibility", "new_credibility", "operation"]
+    },
+    {
+      "id": "hash_lantern",
+      "name": "链哈希灯",
+      "kind": "governance",
+      "district": "relay",
+      "anchor": [3, 2],
+      "interaction": "显示目录摘要与证据链末端哈希是否匹配",
+      "governance_layer": "trace_replay",
+      "evidence_fields": ["catalog_hash", "previous_hash", "chain_hash"]
+    },
+    {
+      "id": "quiet_bench",
+      "name": "静默长椅",
+      "kind": "runtime",
+      "district": "garden",
+      "anchor": [8, 8],
+      "interaction": "在记忆服务降级时保留工作记忆对话",
+      "governance_layer": "degraded_runtime",
+      "evidence_fields": ["memory_backend_status", "trace_id", "fallback"]
+    }
   ],
   "items": [
-    {"id": "code_review_report", "display_name": "代码评审报告", "kind": "evidence", "description": "可以交付给协作实验室任务的审计材料"},
-    {"id": "debug_log", "display_name": "调试日志", "kind": "evidence", "description": "记录一次可复现问题的过程线索"},
-    {"id": "design_draft", "display_name": "设计稿", "kind": "artifact", "description": "关系广场任务需要的设计资产"},
-    {"id": "trace_token", "display_name": "证据索引牌", "kind": "governance", "description": "指向一条叙事证据链的短索引，不携带密钥"}
+    {
+      "id": "code_review_report",
+      "display_name": "代码评审报告",
+      "kind": "evidence",
+      "description": "可以交付给协作实验室任务的审计材料",
+      "governance_role": "任务交付凭证",
+      "provenance": "quest_reward_or_npc_transfer",
+      "lifecycle": "quest_bound",
+      "tradable": true,
+      "max_stack": 5
+    },
+    {
+      "id": "debug_log",
+      "display_name": "调试日志",
+      "kind": "evidence",
+      "description": "记录一次可复现问题的过程线索",
+      "governance_role": "问题复现线索",
+      "provenance": "npc_transfer",
+      "lifecycle": "persistent",
+      "tradable": true,
+      "max_stack": 10
+    },
+    {
+      "id": "design_draft",
+      "display_name": "设计稿",
+      "kind": "artifact",
+      "description": "关系广场任务需要的设计资产",
+      "governance_role": "协作成果物",
+      "provenance": "npc_transfer",
+      "lifecycle": "quest_bound",
+      "tradable": true,
+      "max_stack": 5
+    },
+    {
+      "id": "trace_token",
+      "display_name": "证据索引牌",
+      "kind": "governance",
+      "description": "指向一条叙事证据链的短索引，不携带密钥",
+      "governance_role": "trace 入口",
+      "provenance": "replay_station",
+      "lifecycle": "single_use",
+      "tradable": false,
+      "max_stack": 20
+    },
+    {
+      "id": "memory_seal",
+      "display_name": "记忆校正印",
+      "kind": "governance",
+      "description": "标记一条记忆已经经过来源复核或人工纠正",
+      "governance_role": "记忆生命周期凭证",
+      "provenance": "archive_desk",
+      "lifecycle": "single_use",
+      "tradable": false,
+      "max_stack": 10
+    },
+    {
+      "id": "route_pass",
+      "display_name": "街区通行证",
+      "kind": "access",
+      "description": "记录一次受控街区访问，不改变世界状态权限",
+      "governance_role": "访问审计凭证",
+      "provenance": "town_hall",
+      "lifecycle": "single_use",
+      "tradable": false,
+      "max_stack": 3
+    }
   ],
   "npc_profiles": {
-    "张三": {"profile_id": "builder", "district": "lab", "visual_tag": "blue", "signature": "先复现，再修复", "backstory": "负责把模型提议转成可测试的工程变更"},
-    "李四": {"profile_id": "orchestrator", "district": "forum", "visual_tag": "green", "signature": "先问清楚，再决定", "backstory": "负责把任务、关系和玩家目标组织成可执行的叙事"},
-    "王五": {"profile_id": "archivist", "district": "archive", "visual_tag": "purple", "signature": "每个结论都要有出处", "backstory": "负责把记忆、关系变化和证据链呈现给玩家"}
+    "张三": {
+      "profile_id": "builder",
+      "title": "Python工程师",
+      "district": "lab",
+      "visual_tag": "blue",
+      "spawn": [3, 4],
+      "governance_role": "state_builder",
+      "signature": "先复现，再修复",
+      "backstory": "负责把模型提议转成可测试的工程变更",
+      "competencies": ["动作契约", "状态机", "回归测试"],
+      "activity": "写代码",
+      "schedule": "白天驻留协作实验室，傍晚前往静默花园",
+      "relationship_focus": "帮助新来者理解世界状态边界"
+    },
+    "李四": {
+      "profile_id": "orchestrator",
+      "title": "产品经理",
+      "district": "forum",
+      "visual_tag": "green",
+      "spawn": [7, 4],
+      "governance_role": "narrative_orchestrator",
+      "signature": "先问清楚，再决定",
+      "backstory": "负责把任务、关系和玩家目标组织成可执行的叙事",
+      "competencies": ["需求澄清", "任务编排", "冲突调解"],
+      "activity": "整理需求",
+      "schedule": "上午在关系广场，午后巡视协作实验室",
+      "relationship_focus": "把分歧转化为可观察的协作事件"
+    },
+    "王五": {
+      "profile_id": "archivist",
+      "title": "记忆策展人",
+      "district": "archive",
+      "visual_tag": "purple",
+      "spawn": [11, 6],
+      "governance_role": "memory_curator",
+      "signature": "每个结论都要有出处",
+      "backstory": "负责把记忆、关系变化和证据链呈现给玩家",
+      "competencies": ["来源标注", "可信度分级", "记忆纠正"],
+      "activity": "整理档案",
+      "schedule": "全天在记忆档案馆维护记忆账本",
+      "relationship_focus": "发现叙事中的无来源断言"
+    },
+    "赵六": {
+      "profile_id": "auditor",
+      "title": "安全审计员",
+      "district": "relay",
+      "visual_tag": "orange",
+      "spawn": [2, 2],
+      "governance_role": "evidence_auditor",
+      "signature": "先验链，再下结论",
+      "backstory": "负责比较不同模型与硬件下的裁决摘要，定位证据链断点",
+      "competencies": ["链哈希校验", "跨算力回放", "越权审计"],
+      "activity": "核对证据链",
+      "schedule": "上午在证据回放台，低资源模式时巡视静默花园",
+      "relationship_focus": "推动争议从观点转成可复核证据"
+    }
   }
 }

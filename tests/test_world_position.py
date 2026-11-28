@@ -77,10 +77,13 @@ class TestQuestData(Base):
 class TestPositions(Base):
     def test_initial_positions(self):
         self.assertEqual(self.state.position_of("张三"), [3.0, 4.0])
-        self.assertEqual(len(self.state.positions()), 3)
+        self.assertEqual(len(self.state.positions()), 4)
+
+    def test_new_auditor_position(self):
+        self.assertEqual(self.state.position_of("赵六"), [2.0, 2.0])
 
     def test_unknown_entity(self):
-        self.assertIsNone(self.state.position_of("赵六"))
+        self.assertIsNone(self.state.position_of("陌生人"))
 
     def test_small_move_accepted(self):
         verdict = self.move("张三", 4, 4)

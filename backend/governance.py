@@ -49,6 +49,15 @@ def stable_hash(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
+def world_catalog_hash() -> str:
+    """读取当前世界目录摘要，绑定每条证据到同一版地图与角色定义。"""
+    catalog_file = Path(__file__).resolve().parent.parent / "data" / "town_manifest.json"
+    try:
+        return stable_hash(json.loads(catalog_file.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return ""
+
+
 def new_trace_id(prefix: str = "tr") -> str:
     return f"{prefix}_{uuid.uuid4().hex}"
 
@@ -182,6 +191,7 @@ class GovernanceRecorder:
             "provider": str(identity_data.get("provider") or "unknown"),
             "model": str(identity_data.get("model") or "unknown"),
             "hardware_profile": str(identity_data.get("hardware_profile") or hardware_profile()),
+            "catalog_hash": world_catalog_hash(),
             "payload": safe_payload,
             "payload_hash": stable_hash(safe_payload),
             "previous_hash": self._last_hash,
@@ -219,6 +229,7 @@ class GovernanceRecorder:
             "policy_version": POLICY_VERSION,
             "path": str(self.path),
             "last_chain_hash": self._last_hash,
+            "catalog_hash": world_catalog_hash(),
             "events": len(self.read(limit=1000000)),
         }
 

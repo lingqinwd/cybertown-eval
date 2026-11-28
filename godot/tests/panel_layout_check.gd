@@ -7,7 +7,7 @@
 # 检查的是"能不能看清"的客观前提，而不是审美：
 #   1. 面板整块在视口内
 #   2. 面板不与底部对话框重叠
-#   3. 三个节点都在面板内且留出边距
+#   3. 四个节点都在面板内且留出边距
 #   4. 两两节点不重叠（间距 >= 2R + 余量）
 extends SceneTree
 
@@ -54,9 +54,9 @@ func _initialize() -> void:
 		_check("不与底部对话框重叠", panel_rect.end.y <= dialogue_top,
 			"面板底 %.0f / 对话框顶 %.0f" % [panel_rect.end.y, dialogue_top])
 
-		var ids: Array = ["张三", "李四", "王五"]
+		var ids: Array = ["张三", "李四", "王五", "赵六"]
 		var positions: Dictionary = panel.layout_positions(ids, PANEL_SIZE)
-		_check("布局返回 3 个坐标", positions.size() == 3, "size=%d" % positions.size())
+		_check("布局返回 4 个坐标", positions.size() == 4, "size=%d" % positions.size())
 
 		var margin_ok := true
 		var worst := 0.0

@@ -52,6 +52,9 @@ class NPCInfo(BaseModel):
     profile_id: Optional[str] = Field(default=None, description="数据目录中的角色 profile")
     district: Optional[str] = Field(default=None, description="所在街区 ID")
     visual_tag: Optional[str] = Field(default=None, description="客户端视觉标签")
+    governance_role: Optional[str] = Field(default=None, description="角色承担的治理职责")
+    competencies: List[str] = Field(default_factory=list, description="角色能力标签")
+    schedule: Optional[str] = Field(default=None, description="角色驻留安排")
 
 class NPCStatusResponse(BaseModel):
     """NPC状态响应"""

@@ -16,6 +16,7 @@ python tools/run_consistency_audit.py \
 2. 每个 profile 的最终状态摘要一致。
 3. 允许动作的效果列表一致。
 4. 越权动作的拒绝代码一致。
+5. 每个 profile 使用同一个 `catalog_hash`，确认回放绑定到同一版世界定义。
 
 ## 目前的默认序列
 
@@ -46,4 +47,6 @@ curl -s -X POST http://127.0.0.1:8000/governance/replay \
 ## 解释
 
 H100、个人工作站和官方 OpenAI 只代表不同的生成或部署条件。治理一致性比较的是后端裁决，不要求模型输出逐字相同。模型输出、动作裁决、状态版本和证据事件仍可通过同一 `trace_id` 关联。
+
+回放结果的 `comparisons` 还会返回 `catalog_hash` 和 `same_catalog_as_baseline`。这一步把“同一动作序列”进一步收紧为“同一动作序列 + 同一地图、角色和物品目录”。
 

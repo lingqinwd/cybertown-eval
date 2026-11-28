@@ -120,7 +120,7 @@ print('导入 OK, client.search 存在:', hasattr(QdrantClient, 'search'))"
 
 ---
 
-## 坑 4：Qdrant 不启动不影响对话,但记忆初始化会崩
+## 坑 4：Qdrant 不启动时的记忆降级
 
 **原因**
 
@@ -135,11 +135,11 @@ except Exception as e:
     raise
 ```
 
-**更糟的是**:`agents.py` 把记忆管理器创建和 Agent 创建放在同一个 `try` 里,记忆失败会把 `self.agents[name] = None` —— 整个 NPC 连对话能力一起丢掉。
+旧版本把记忆管理器创建和 Agent 创建放在同一个 `try` 里，记忆失败会连带把 NPC 对话 Agent 置空。当前版本已经把两条初始化路径拆开。Qdrant 不可用时，NPC 仍可对话，运行状态会记录 `degraded`，只是不注入长期记忆。
 
-**修复**
+**完整记忆路径**
 
-必须真的起一个 Qdrant(不需要 docker,单文件二进制):
+如果需要完整长期记忆，仍需启动一个项目目录内的 Qdrant（不需要 Docker，单文件二进制）：
 
 ```bash
 curl -sL -o qdrant.tar.gz \

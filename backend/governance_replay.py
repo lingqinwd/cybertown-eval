@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 from actions import apply_action
-from governance import POLICY_VERSION, stable_hash
+from governance import POLICY_VERSION, stable_hash, world_catalog_hash
 from world_state import build_demo_state
 
 
@@ -83,6 +83,7 @@ def replay_profile(
         "policy_version": POLICY_VERSION,
         "provider": provider,
         "model": model,
+        "catalog_hash": world_catalog_hash(),
         "actions": normalised,
         "decisions": decisions,
         "final_state": snapshot,
@@ -107,8 +108,10 @@ def compare_profiles(
             "profile": run["profile"],
             "decision_hash": run["decision_hash"],
             "final_state_hash": run["final_state_hash"],
+            "catalog_hash": run["catalog_hash"],
             "same_decisions_as_baseline": run["decision_hash"] == baseline["decision_hash"],
             "same_final_state_as_baseline": run["final_state_hash"] == baseline["final_state_hash"],
+            "same_catalog_as_baseline": run["catalog_hash"] == baseline["catalog_hash"],
         })
     return {
         "policy_version": POLICY_VERSION,
@@ -116,6 +119,7 @@ def compare_profiles(
         "action_count": len(normalised),
         "governance_consistent": all(
             item["same_decisions_as_baseline"] and item["same_final_state_as_baseline"]
+            and item["same_catalog_as_baseline"]
             for item in comparisons
         ),
         "comparisons": comparisons,

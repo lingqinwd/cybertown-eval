@@ -35,12 +35,15 @@ NPC_ROLES = {
         "location": "工位区",
         "district": "lab",
         "visual_tag": "blue",
+        "governance_role": "state_builder",
         "activity": "写代码",
         "personality": "技术宅,喜欢讨论算法和框架",
         "expertise": "多智能体系统、HelloAgents框架、Python开发、代码优化",
         "style": "简洁专业,喜欢用技术术语,偶尔吐槽bug",
         "hobbies": "看技术博客、刷LeetCode、研究新框架",
         "signature": "先复现，再修复",
+        "competencies": ["动作契约", "状态机", "回归测试"],
+        "schedule": "白天驻留协作实验室，傍晚前往静默花园",
     },
     "李四": {
         "profile_id": "orchestrator",
@@ -48,25 +51,47 @@ NPC_ROLES = {
         "location": "会议室",
         "district": "forum",
         "visual_tag": "green",
+        "governance_role": "narrative_orchestrator",
         "activity": "整理需求",
         "personality": "外向健谈,善于沟通协调",
         "expertise": "需求分析、产品规划、用户体验、项目管理",
         "style": "友好热情,善于引导对话,喜欢用比喻",
         "hobbies": "看产品分析、研究竞品、思考用户需求",
         "signature": "先问清楚，再决定",
+        "competencies": ["需求澄清", "任务编排", "冲突调解"],
+        "schedule": "上午在关系广场，午后巡视协作实验室",
     },
     "王五": {
         "profile_id": "archivist",
-        "title": "UI设计师",
+        "title": "记忆策展人",
         "location": "休息区",
         "district": "archive",
         "visual_tag": "purple",
+        "governance_role": "memory_curator",
         "activity": "喝咖啡",
-        "personality": "细腻敏感,注重美感",
-        "expertise": "界面设计、交互设计、视觉呈现、用户体验",
-        "style": "优雅简洁,喜欢用艺术化的表达,追求完美",
-        "hobbies": "看设计作品、逛Dribbble、品咖啡",
+        "personality": "细腻敏感,重视来源和叙事连续性",
+        "expertise": "来源标注、可信度分级、记忆纠正、证据呈现",
+        "style": "优雅简洁,喜欢用有出处的表达,追求可回查",
+        "hobbies": "整理档案、观察关系事件、品咖啡",
         "signature": "每个结论都要有出处",
+        "competencies": ["来源标注", "可信度分级", "记忆纠正"],
+        "schedule": "全天在记忆档案馆维护记忆账本",
+    },
+    "赵六": {
+        "profile_id": "auditor",
+        "title": "安全审计员",
+        "location": "证据回放台",
+        "district": "relay",
+        "visual_tag": "orange",
+        "governance_role": "evidence_auditor",
+        "activity": "核对证据链",
+        "personality": "谨慎敏锐,习惯先核对再判断",
+        "expertise": "链哈希校验、跨算力回放、越权审计、故障定位",
+        "style": "严谨克制,会把争议拆成可复核的证据项",
+        "hobbies": "拆解日志、检查摘要、记录异常路径",
+        "signature": "先验链，再下结论",
+        "competencies": ["链哈希校验", "跨算力回放", "越权审计"],
+        "schedule": "上午在证据回放台，低资源模式时巡视静默花园",
     }
 }
 
@@ -82,6 +107,9 @@ def create_system_prompt(name: str, role: Dict[str, str]) -> str:
 - 爱好: {role['hobbies']}
 - 当前位置: {role['location']}
 - 当前活动: {role['activity']}
+- 治理职责: {role.get('governance_role', 'narrative_actor')}
+- 能力标签: {'、'.join(role.get('competencies', []))}
+- 工作安排: {role.get('schedule', '按小镇事件动态调整')}
 - 角色口头禅: {role['signature']}
 
 【行为准则】
@@ -150,6 +178,9 @@ class NPCAgentManager:
         self.system_prompts: Dict[str, str] = {}
         # ⭐ 记忆管理器：(NPC, 玩家) -> MemoryManager，键由 memory_key() 生成
         self.memories: Dict[str, MemoryManager] = {}
+        # 记忆后端是可选基础设施。它不可用时，NPC 仍应保留对话能力，
+        # 并把降级原因留在运行状态中，避免把基础设施故障误报成 Agent 创建失败。
+        self.memory_backend_status: Dict[str, str] = {}
         self.memory_enabled = settings.MEMORY_MODE in ("on", "true", "1", "enabled")
         self.action_enabled = settings.ACTION_PROPOSAL in ("on", "true", "1", "enabled")
         self.ledger_enabled = settings.MEMORY_LEDGER in ("on", "true", "1", "enabled")
@@ -169,8 +200,8 @@ class NPCAgentManager:
     def _create_agents(self):
         """创建所有NPC Agent和记忆系统"""
         for name, role in NPC_ROLES.items():
+            system_prompt = create_system_prompt(name, role)
             try:
-                system_prompt = create_system_prompt(name, role)
                 self.system_prompts[name] = system_prompt
 
                 if self.llm:
@@ -184,20 +215,36 @@ class NPCAgentManager:
                     agent = None
 
                 self.agents[name] = agent
-
-                # 基线模式完全不创建记忆管理器，避免 WorkingMemory/SQLite/Qdrant 参与实验
-                # 默认玩家在启动时预建，其他玩家在首次对话时按需创建
-                self.memories[memory_key(name, DEFAULT_PLAYER_ID)] = (
-                    self._create_memory_manager(name, DEFAULT_PLAYER_ID) if self.memory_enabled else None
-                )
-
-                mode_label = "记忆系统已启用" if self.memory_enabled else "无长期记忆基线"
-                print(f"✅ {name}({role['title']}) Agent创建成功 ({mode_label})")
-
             except Exception as e:
                 print(f"❌ {name} Agent创建失败: {e}")
                 self.agents[name] = None
+                self.memory_backend_status[name] = "agent_error"
+                self.system_prompts[name] = system_prompt
                 self.memories[memory_key(name, DEFAULT_PLAYER_ID)] = None
+                continue
+
+            # 基线模式完全不创建记忆管理器，避免 WorkingMemory/SQLite/Qdrant 参与实验。
+            # 记忆后端初始化独立于 Agent 初始化，Qdrant 不可用时仍保留 NPC 对话能力。
+            memory_key_value = memory_key(name, DEFAULT_PLAYER_ID)
+            if not self.memory_enabled:
+                self.memories[memory_key_value] = None
+                self.memory_backend_status[name] = "disabled"
+            else:
+                try:
+                    self.memories[memory_key_value] = self._create_memory_manager(
+                        name, DEFAULT_PLAYER_ID
+                    )
+                    self.memory_backend_status[name] = "ready"
+                except Exception as e:
+                    self.memories[memory_key_value] = None
+                    self.memory_backend_status[name] = f"degraded: {type(e).__name__}"
+                    print(f"⚠️ {name} 记忆后端不可用，已降级为工作记忆/无长期记忆: {e}")
+
+            mode_label = "记忆系统已启用" if self.memory_backend_status[name] == "ready" else (
+                "记忆后端降级" if self.memory_backend_status[name].startswith("degraded")
+                else "无长期记忆基线"
+            )
+            print(f"✅ {name}({role['title']}) Agent创建成功 ({mode_label})")
 
     def _get_ledger(self, npc_name: str, player_id: str = DEFAULT_PLAYER_ID):
         """按 (NPC, 玩家) 取可追溯记忆账本；开关关闭时返回 None。"""
@@ -253,8 +300,10 @@ class NPCAgentManager:
             return self.memories[key]
         try:
             self.memories[key] = self._create_memory_manager(npc_name, player_id)
+            self.memory_backend_status[npc_name] = "ready"
         except Exception as e:  # 单个玩家初始化失败不应拖垮整个 NPC
-            print(f"❌ {npc_name}/{player_id} 记忆初始化失败: {e}")
+            self.memory_backend_status[npc_name] = f"degraded: {type(e).__name__}"
+            print(f"⚠️ {npc_name}/{player_id} 记忆后端不可用，继续使用无长期记忆对话: {e}")
             self.memories[key] = None
         return self.memories[key]
 
@@ -773,6 +822,9 @@ class NPCAgentManager:
             "location": role["location"],
             "district": role.get("district"),
             "visual_tag": role.get("visual_tag"),
+            "governance_role": role.get("governance_role"),
+            "competencies": list(role.get("competencies", [])),
+            "schedule": role.get("schedule"),
             "activity": role["activity"],
             "available": self.agents.get(npc_name) is not None
         }

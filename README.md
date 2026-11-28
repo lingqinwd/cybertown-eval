@@ -80,7 +80,11 @@
 
 四层通过一条证据闭环连接：`输入 → 模型提议 → 后端裁决 → 状态/记忆/关系更新 → 回放验证`。完整设计见 [GOVERNANCE_V2](docs/GOVERNANCE_V2.md)。
 
-后端提供治理、世界、记忆、关系、场景和回放接口，当前有 **152 个单元测试**：
+### 世界目录 3.0
+
+`data/town_manifest.json` 将地图、街区、地标、物品和角色职责做成可校验的数据合同。当前包含 **5 个街区、8 个治理道具、6 类权威物品和 4 个角色 profile**。每个对象都有唯一标识、所属治理层和可回查字段，目录摘要会写入治理状态与每条证据事件。Godot 的目录面板因此能展示“当前世界定义”，而不是只显示装饰性文本。原创总览图和角色设定图见 `docs/images/mistline_town_overview_generated.png` 与 `docs/images/mistline_npc_lineup_generated.png`。
+
+后端提供治理、世界、记忆、关系、场景和回放接口，当前有 **154 个单元测试**：
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
@@ -198,6 +202,7 @@ DeepSeek 只需要在项目自己的 `cybertown-eval.env` 中配置 `MODEL_PROFI
 | [experiments/AB_RESULTS.md](experiments/AB_RESULTS.md) | **A/B 对照**：动作白名单拦住「发明动作 / 搬 100 个物品」，可信度阈值挡住伪造记忆（76→197 字符） |
 | [docs/SCENARIO.md](docs/SCENARIO.md) | **可重复实验场景**：数据驱动的扰动 + 判据，含三个内置场景与实测 |
 | [docs/RELATIONS.md](docs/RELATIONS.md) | **NPC↔NPC 关系图**：事件驱动演化、证据链、Neo4j 可选镜像 |
+| [docs/WORLD_CATALOG.md](docs/WORLD_CATALOG.md) | **世界目录 3.0**：街区职责、地标、物品生命周期、角色治理分工与目录校验 |
 | [docs/MEMORY_TRACEABILITY.md](docs/MEMORY_TRACEABILITY.md) | **可追溯记忆**：来源/可信度/纠正/遗忘/合并，以及按可信度过滤 prompt |
 | [tools/README.md](tools/README.md) | **22 个文件的索引**：跑实验 / 定位问题 / 出图 / 部署联调 |
 | [docs/PRACTICE_B_REPORT_V2.md](docs/PRACTICE_B_REPORT_V2.md) | **工程实践 B 报告 V2**：四层治理、叙事证据链、异构算力一致性、世界目录与 H100 双路径验证（[DOCX](docs/PRACTICE_B_REPORT_V2.docx)｜[PDF](docs/PRACTICE_B_REPORT_V2.pdf)） |
@@ -267,6 +272,8 @@ export EMBED_MODEL_TYPE=local
 export QDRANT_URL=http://127.0.0.1:6333
 ```
 
+如果暂时没有启动 Qdrant，后端会保留 NPC 对话和治理证据链，并将记忆状态标记为降级，不再把记忆基础设施故障误报为 Agent 创建失败。需要长期记忆时再启动项目目录内的 Qdrant，并设置上面的两个变量。
+
 **必须打的补丁**（中文检索在工作记忆里默认完全失效）：
 
 ```bash
@@ -293,7 +300,7 @@ grep -c "已保存到" backend/logs/dialogue_$(date +%F).log    # 有输出才�
   `RELATION_FROM_DIALOGUE` 默认关闭（1.5B 产出关系标记的可靠性低）
 - **Neo4j 认证在本机已被关闭**（开发方便）；换机器或公开演示前应重新开启
 - 单组仅 6 轮、单次采样，延迟差异处于统计临界，详见 [EXPERIMENT_RESULTS](docs/EXPERIMENT_RESULTS.md) 的局限一节
-- Qdrant 只在 `MEMORY_MODE=on` 时参与检索，但仍是 `EpisodicMemory` 初始化的硬依赖
+- Qdrant 只在 `MEMORY_MODE=on` 时参与检索。Qdrant 不可用时，NPC 保持对话可用并记录降级状态，需要长期记忆时按部署文档启动项目内服务
 - 平台侧 Cloudflare 会拦截 .NET 客户端，因此工具链全部使用 Python 传输栈
 
 ## 许可与致谢

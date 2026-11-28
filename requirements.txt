@@ -5,6 +5,9 @@ python-dotenv>=1.0
 sentence-transformers>=3.0
 openai>=1.50
 PyYAML>=6.0
+# HelloAgents 0.2.9 仍使用 SearchRequest 与 QdrantClient.search。
+# 固定兼容版本，避免记忆系统被新版客户端的 API 删除影响。
+qdrant-client==1.9.2
 
 # Optional local H100 8B profile (serve_qwen.py)
 torch>=2.6

@@ -99,7 +99,7 @@ async def root():
         "memory_mode": settings.MEMORY_MODE,
         "features": [
             "AI对话", "NPC记忆系统", "好感度系统", "批量状态更新",
-            "跨算力治理一致性", "可追溯叙事证据链",
+            "跨算力治理一致性", "可追溯叙事证据链", "世界目录合同",
         ],
         "endpoints": {
             "docs": "/docs",
@@ -108,7 +108,10 @@ async def root():
             "npcs_status": "/npcs/status",
             "npc_memories": "/npcs/{npc_name}/memories",
             "npc_affinity": "/npcs/{npc_name}/affinity",
-            "all_affinities": "/affinities"
+            "all_affinities": "/affinities",
+            "world_catalog": "/world/catalog",
+            "world_items": "/world/items",
+            "governance_replay": "/governance/replay",
         }
     }
 
@@ -121,9 +124,11 @@ async def health_check():
 @app.get("/runtime/config")
 async def runtime_config():
     """返回当前实验配置，不包含 API 密钥。"""
+    manager = get_npc_manager()
     return {"model_profile": settings.MODEL_PROFILE, "provider": settings.LLM_PROVIDER,
             "model": settings.LLM_MODEL_ID, "base_url": settings.LLM_BASE_URL,
             "memory_mode": settings.MEMORY_MODE,
+            "memory_backend_status": dict(getattr(manager, "memory_backend_status", {})),
             "action_proposal": settings.ACTION_PROPOSAL,
             "memory_ledger": settings.MEMORY_LEDGER,
             "min_credibility": settings.MEMORY_MIN_CREDIBILITY,
@@ -150,6 +155,7 @@ async def governance_status():
             "schema_version": get_catalog().get("schema_version"),
             "town_id": get_catalog().get("town_id"),
             "catalog_hash": catalog_hash(),
+            "validation": get_catalog().get("validation", {}),
         },
     }
 
