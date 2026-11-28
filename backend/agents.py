@@ -15,6 +15,12 @@ from typing import Dict, List, Optional
 from datetime import datetime
 from relationship_manager import RelationshipManager
 from config import settings
+from governance import (
+    get_governance_recorder,
+    new_trace_id,
+    runtime_identity,
+    stable_hash,
+)
 from logger import (
     log_dialogue_start, log_affinity, log_memory_retrieval,
     log_generating_response, log_npc_response, log_analyzing_affinity,
@@ -286,7 +292,27 @@ class NPCAgentManager:
             role = NPC_ROLES[npc_name]
             return f"你好!我是{npc_name},一名{role['title']}。(当前为模拟模式,请配置API_KEY以启用AI对话)"
 
+        trace_id = new_trace_id("dialogue")
+        recorder = get_governance_recorder()
+        identity = runtime_identity(
+            model_profile=settings.MODEL_PROFILE,
+            provider=settings.LLM_PROVIDER,
+            model=settings.LLM_MODEL_ID,
+            policy_version=settings.GOVERNANCE_POLICY_VERSION,
+        )
         try:
+            recorder.record(
+                "dialogue.received",
+                trace_id=trace_id,
+                source="api",
+                payload={
+                    "npc": npc_name,
+                    "player_id": player_id,
+                    "message_hash": stable_hash(message),
+                    "message_chars": len(message or ""),
+                },
+                identity=identity,
+            )
             # 记录对话开始 ⭐ 使用日志系统
             log_dialogue_start(npc_name, message)
 
@@ -319,6 +345,18 @@ class NPCAgentManager:
                     min_importance=0.3  # 只检索重要性>=0.3的记忆
                 )
                 log_memory_retrieval(npc_name, len(relevant_memories), relevant_memories)
+            recorder.record(
+                "memory.retrieved",
+                trace_id=trace_id,
+                source="memory",
+                payload={
+                    "npc": npc_name,
+                    "player_id": player_id,
+                    "count": len(relevant_memories),
+                    "record_ids": [str(getattr(item, "id", "")) for item in relevant_memories],
+                },
+                identity=identity,
+            )
             stage_times["t_retrieve_ms"] = round((time.perf_counter() - t_stage) * 1000, 1)
             t_stage = time.perf_counter()
 
@@ -360,11 +398,23 @@ class NPCAgentManager:
             log_generating_response()
             response = agent.run(enhanced_message)
             log_npc_response(npc_name, response)
+            recorder.record(
+                "model.proposed",
+                trace_id=trace_id,
+                source="model",
+                payload={
+                    "npc": npc_name,
+                    "response_hash": stable_hash(response or ""),
+                    "response_chars": len(response or ""),
+                    "prompt_chars": prompt_chars,
+                },
+                identity=identity,
+            )
             stage_times["t_generate_ms"] = round((time.perf_counter() - t_stage) * 1000, 1)
             t_stage = time.perf_counter()
 
             # ⭐ 4.5 模型只能提议动作，是否生效由 actions.py 裁决
-            response, action_result = self._handle_action_proposal(response, player_id)
+            response, action_result = self._handle_action_proposal(response, player_id, trace_id)
             stage_times["t_action_ms"] = round((time.perf_counter() - t_stage) * 1000, 1)
             t_stage = time.perf_counter()
 
@@ -409,6 +459,11 @@ class NPCAgentManager:
                             get_relation_graph().apply_event(
                                 proposal["kind"], [npc_name, other],
                                 note=f"dialogue:{npc_name}",
+                                trace_id=trace_id,
+                                source="dialogue",
+                                model_profile=settings.MODEL_PROFILE,
+                                provider=settings.LLM_PROVIDER,
+                                model=settings.LLM_MODEL_ID,
                             )
                             log_info(f"🤝 {npc_name} 提议关系事件 {proposal['kind']} → {other}")
                         except (KeyError, ValueError) as exc:
@@ -422,8 +477,25 @@ class NPCAgentManager:
             # ⭐ 6.5 同步写入可追溯账本（来源 + 先验可信度）
             if ledger is not None:
                 try:
-                    ledger.add(message, source="dialogue.player", importance=0.5)
-                    ledger.add(response or "", source="dialogue.npc", importance=0.6)
+                    player_record = ledger.add(
+                        message, source="dialogue.player", importance=0.5,
+                        source_ref=f"dialogue:{trace_id}", trace_id=trace_id,
+                    )
+                    npc_record = ledger.add(
+                        response or "", source="dialogue.npc", importance=0.6,
+                        source_ref=f"dialogue:{trace_id}", trace_id=trace_id,
+                    )
+                    recorder.record(
+                        "memory.written",
+                        trace_id=trace_id,
+                        source="memory",
+                        payload={
+                            "npc": npc_name,
+                            "player_id": player_id,
+                            "record_ids": [player_record.record_id, npc_record.record_id],
+                        },
+                        identity=identity,
+                    )
                 except Exception as exc:
                     print(f"⚠️ 账本写入失败: {exc}")
             stage_times["t_save_ms"] = round((time.perf_counter() - t_stage) * 1000, 1)
@@ -453,7 +525,24 @@ class NPCAgentManager:
                 "affinity_rule_notes": affinity_result.get("rule_notes", ""),
                 "action": action_result,
                 "request_failed": False,
+                "trace_id": trace_id,
+                "policy_version": settings.GOVERNANCE_POLICY_VERSION,
             }
+
+            recorder.record(
+                "dialogue.committed",
+                trace_id=trace_id,
+                source="backend",
+                payload={
+                    "npc": npc_name,
+                    "player_id": player_id,
+                    "response_hash": stable_hash(response or ""),
+                    "response_chars": len(response or ""),
+                    "action": action_result,
+                    "affinity": affinity_result,
+                },
+                identity=identity,
+            )
 
             # 记录对话结束 ⭐ 使用日志系统
             log_dialogue_end()
@@ -468,6 +557,8 @@ class NPCAgentManager:
                 "model_profile": settings.MODEL_PROFILE,
                 "mode": "memory_on" if self.memory_enabled else "memory_off",
                 "npc": npc_name, "message": message, "memory_recall_count": 0,
+                "trace_id": trace_id,
+                "policy_version": settings.GOVERNANCE_POLICY_VERSION,
                 "request_failed": True,
             }
             return f"抱歉,我现在有点忙,等会儿再聊吧。(错误: {str(e)})"
@@ -519,7 +610,8 @@ class NPCAgentManager:
         ]
         return "\n".join(lines)
 
-    def _handle_action_proposal(self, response: str, player_id: str):
+    def _handle_action_proposal(self, response: str, player_id: str,
+                                trace_id: Optional[str] = None):
         """解析并裁决模型提议的动作，返回 (给玩家看的文本, 裁决结果或 None)。
 
         解析策略：定位 ``<<ACTION`` 之后的第一个 ``{``，用 ``json.JSONDecoder.raw_decode``
@@ -559,7 +651,14 @@ class NPCAgentManager:
         from actions import apply_action
         from world_state import get_world_state
 
-        verdict = apply_action(get_world_state(), action, args, player_id)
+        verdict = apply_action(
+            get_world_state(), action, args, player_id,
+            trace_id=trace_id,
+            model_profile=settings.MODEL_PROFILE,
+            provider=settings.LLM_PROVIDER,
+            model=settings.LLM_MODEL_ID,
+            policy_version=settings.GOVERNANCE_POLICY_VERSION,
+        )
         result = {"proposed": action, "args": args}
         result.update(verdict.to_dict())
 

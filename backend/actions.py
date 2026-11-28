@@ -36,6 +36,12 @@ from world_state import (
     QUEST_COMPLETED,
     WorldState,
 )
+from governance import (
+    POLICY_VERSION,
+    get_governance_recorder,
+    new_trace_id,
+    runtime_identity,
+)
 
 MAX_ITEM_TRANSFER = 5
 
@@ -60,6 +66,11 @@ class ActionVerdict:
     message: str
     version: int = 0
     effects: List[str] = field(default_factory=list)
+    decision_id: str = ""
+    trace_id: str = ""
+    policy_version: str = POLICY_VERSION
+    state_hash: str = ""
+    evidence_ids: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -68,6 +79,11 @@ class ActionVerdict:
             "message": self.message,
             "version": self.version,
             "effects": list(self.effects),
+            "decision_id": self.decision_id,
+            "trace_id": self.trace_id,
+            "policy_version": self.policy_version,
+            "state_hash": self.state_hash,
+            "evidence_ids": list(self.evidence_ids),
         }
 
 
@@ -182,10 +198,18 @@ def apply_action(
     action: str,
     args: Optional[Dict[str, Any]] = None,
     actor: str = "player",
+    *,
+    trace_id: Optional[str] = None,
+    model_profile: str = "unknown",
+    provider: str = "unknown",
+    model: str = "unknown",
+    policy_version: str = POLICY_VERSION,
 ) -> ActionVerdict:
     """唯一的入口：校验并执行（或在拒绝时留下审计记录）。"""
     args = args or {}
     name = (action or "").strip()
+    trace_id = trace_id or new_trace_id("action")
+    before_version = state.version
 
     if not name:
         verdict = ActionVerdict(False, CODE_INVALID, "缺少 action 名称")
@@ -211,6 +235,36 @@ def apply_action(
             "message": verdict.message,
             "effects": verdict.effects,
         },
+        trace_id=trace_id,
     )
     verdict.version = state.version
+    verdict.trace_id = trace_id
+    verdict.policy_version = policy_version
+    verdict.state_hash = state.state_hash()
+    identity = runtime_identity(
+        model_profile=model_profile,
+        provider=provider,
+        model=model,
+        policy_version=policy_version,
+    )
+    evidence = get_governance_recorder().record(
+        "action.decision",
+        trace_id=trace_id,
+        source="policy",
+        payload={
+            "actor": actor,
+            "action": name or "<empty>",
+            "args": args,
+            "code": verdict.code,
+            "accepted": verdict.accepted,
+            "message": verdict.message,
+            "effects": verdict.effects,
+            "state_version_before": before_version,
+            "state_version_after": state.version,
+            "state_hash": verdict.state_hash,
+        },
+        identity=identity,
+    )
+    verdict.decision_id = evidence["event_id"]
+    verdict.evidence_ids = [evidence["event_id"]]
     return verdict

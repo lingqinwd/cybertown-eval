@@ -1,6 +1,6 @@
-# 路线图：从"能对话的 NPC"到"有规则的世界"
+# 路线图：从"能对话的 NPC"到"可回放的 AI 小镇"
 
-本文档记录四个候选机制的设计意图、依赖关系、验证方案与**当前实现状态**。
+本文档记录四个核心机制、治理证据链和异构算力回放的设计意图、依赖关系、验证方案与**当前实现状态**。
 目的不是罗列功能，而是让"哪些已经做了、哪些只是计划、计划里的结论该怎么证明"一目了然。
 
 ---
@@ -10,9 +10,11 @@
 | # | 机制 | 状态 | 证据 |
 |---|---|:--:|---|
 | 1 | 权威世界状态机 | ✅ **已落地** | `backend/world_state.py`（金币/物品/任务/**位置**/地图尺寸，含审计事件）+ `backend/actions.py`（动作白名单 + 前置校验，`grant_gold` 直接 `forbidden`）；关卡数据改由 `data/world.json` 驱动（缺失时回退内置默认值）；位置由客户端拥有、后端做**边界 + 单步距离**校验（`POST /world/position`，瞬移与越界都留审计）；单测 16 + 20 个 |
-| 2 | 可追溯记忆 | 🟡 部分 | 有 `importance` 与 `metadata{speaker,player_id,session_id,timestamp,affinity,sentiment}`；**缺** `credibility`、合并/纠正/遗忘 API；跨玩家隔离已于治理层修复（见 [GOVERNANCE.md](GOVERNANCE.md)） |
+| 2 | 可追溯记忆 | ✅ **已落地** | `backend/memory_ledger.py` 提供来源、可信度、纠正、遗忘、合并、来源引用、`trace_id` 和有效期；低可信或过期记录不进入 prompt；跨玩家隔离已于治理层修复 |
 | 3 | 社会关系图谱 | ✅ **可用**（版式待目视） | `backend/relations.py`（3 个 NPC = 3 条边，强度 −1…1，类型由强度派生，7 种事件规则，证据链 20 条）+ `backend/graph_store.py`（Neo4j 镜像已验证：3 节点 3 边写入/读回一致）+ 6 个 REST 端点 + `godot/scripts/relations_panel.gd`（右上角面板，5 秒刷新，R 键切换）；场景可经 `relation_event` 驱动演化。**视觉版式需人工确认** |
-| 4 | 可重复实验场景 | ❌ 不存在 | 代码中无 `scenario / event` 概念；2×2 消融是一次性脚本（`browser_turns.js` + `docs/EXPERIMENT_RESULTS.md`），不是平台能力 |
+| 4 | 可重复实验场景 | ✅ **已落地** | `backend/scenario.py` + `scenarios/*.yaml` 支持固定种子、事件、判据和 `--repeats`；规则层另有 `governance_replay.py` 跨 profile 回放 |
+
+| 5 | 叙事证据链 | ✅ **已落地** | `backend/governance.py` 记录输入、模型提议、动作裁决、记忆写入和关系更新，JSONL 带链哈希 |
 
 **一个必须点明的反例**：好感度原本是"由 LLM 直接修改的状态"，这正是机制 1 想禁止的模式，
 只是发生在好感度而不是金币上。这一项已在 [GOVERNANCE.md](GOVERNANCE.md) 中修复，
@@ -46,7 +48,7 @@
 - **3 需要 1+4**：关系演化需要事件驱动（帮助 / 竞争 / 冲突），事件是状态层的产物。
 - **3 需要 2**：谁帮过我、谁骗过我，都来自可追溯的记忆。
 
-所以实施顺序只能是 **1 → 2/4 → 3**，四条并行只是听起来完整。
+所以实施顺序是 **1 → 2/4 → 3 → 证据链与回放**。证据链把各层结果连成可审计闭环。
 
 ---
 

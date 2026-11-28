@@ -17,6 +17,12 @@ from models import (
 from agents import NPC_ROLES, get_npc_manager
 from models import WorldActionRequest
 from state_manager import get_state_manager
+from governance import (
+    POLICY_VERSION,
+    get_governance_recorder,
+    hardware_profile,
+    runtime_identity,
+)
 
 # 生命周期管理
 @asynccontextmanager
@@ -90,7 +96,10 @@ async def root():
         "status": "running",
         "model_profile": settings.MODEL_PROFILE,
         "memory_mode": settings.MEMORY_MODE,
-        "features": ["AI对话", "NPC记忆系统", "好感度系统", "批量状态更新"],
+        "features": [
+            "AI对话", "NPC记忆系统", "好感度系统", "批量状态更新",
+            "跨算力治理一致性", "可追溯叙事证据链",
+        ],
         "endpoints": {
             "docs": "/docs",
             "chat": "/chat",
@@ -116,7 +125,51 @@ async def runtime_config():
             "memory_mode": settings.MEMORY_MODE,
             "action_proposal": settings.ACTION_PROPOSAL,
             "memory_ledger": settings.MEMORY_LEDGER,
-            "min_credibility": settings.MEMORY_MIN_CREDIBILITY}
+            "min_credibility": settings.MEMORY_MIN_CREDIBILITY,
+            "policy_version": settings.GOVERNANCE_POLICY_VERSION,
+            "hardware_profile": hardware_profile(),
+        }
+
+
+@app.get("/governance/status")
+async def governance_status():
+    """治理策略、运行身份和证据链状态，不返回任何密钥。"""
+    return {
+        "policy_version": POLICY_VERSION,
+        "runtime": runtime_identity(
+            model_profile=settings.MODEL_PROFILE,
+            provider=settings.LLM_PROVIDER,
+            model=settings.LLM_MODEL_ID,
+            policy_version=settings.GOVERNANCE_POLICY_VERSION,
+        ),
+        "recorder": get_governance_recorder().describe(),
+    }
+
+
+@app.get("/governance/trace/{trace_id}")
+async def governance_trace(trace_id: str, limit: int = 200):
+    """读取一次叙事运行的证据事件，并校验链哈希。"""
+    recorder = get_governance_recorder()
+    return {
+        "trace_id": trace_id,
+        "events": recorder.read(trace_id=trace_id, limit=limit),
+        "validation": recorder.validate(trace_id=trace_id),
+    }
+
+
+@app.post("/governance/replay")
+async def governance_replay(payload: Dict[str, Any]):
+    """在不调用模型、不修改线上世界状态的条件下回放治理动作。"""
+    from governance_replay import compare_profiles
+
+    profiles = (payload or {}).get("profiles") or ["H100", "local-workstation", "cloud-api"]
+    if isinstance(profiles, str):
+        profiles = [item.strip() for item in profiles.split(",")]
+    actions = (payload or {}).get("actions")
+    try:
+        return compare_profiles(profiles, actions)
+    except (TypeError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=f"治理回放参数错误: {exc}")
 
 from relations import get_relation_graph, reset_relation_graph
 get_relation_graph(list(NPC_ROLES.keys()))   # 以 NPC_ROLES 为节点集初始化
@@ -200,6 +253,11 @@ async def relations_event(payload: Dict[str, Any]):
             kind, [str(a) for a in actors],
             weight=payload.get("weight"),
             note=str(payload.get("note") or ""),
+            trace_id=str(payload.get("trace_id") or "") or None,
+            source=str(payload.get("source") or "api"),
+            model_profile=settings.MODEL_PROFILE,
+            provider=settings.LLM_PROVIDER,
+            model=settings.LLM_MODEL_ID,
         )
     except (KeyError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -275,6 +333,9 @@ async def memory_add(payload: Dict[str, Any]):
             importance=float(payload.get("importance") or 0.5),
             credibility=payload.get("credibility"),
             notes=str(payload.get("notes") or ""),
+            source_ref=str(payload.get("source_ref") or "") or None,
+            trace_id=str(payload.get("trace_id") or "") or None,
+            valid_until=str(payload.get("valid_until") or "") or None,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -506,7 +567,9 @@ async def chat_with_npc(request: ChatRequest):
             npc_title=npc_info["title"],
             message=response_text,
             success=True,
-            action=metrics.get("action")
+            action=metrics.get("action"),
+            trace_id=metrics.get("trace_id"),
+            policy_version=metrics.get("policy_version", settings.GOVERNANCE_POLICY_VERSION),
         )
         
     except Exception as e:
