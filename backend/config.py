@@ -82,6 +82,10 @@ class Settings:
     # 账本注入 prompt 时的可信度下限：低于此值的记忆不会进入上下文
     MEMORY_MIN_CREDIBILITY: float = float(os.getenv("MEMORY_MIN_CREDIBILITY", "0.5"))
 
+    # 启动时是否立即调用模型生成一轮 NPC 环境对话。远端部署通常关闭，
+    # 让健康检查和治理 API 先可用，并把模型调用留给显式聊天或定时任务。
+    STARTUP_BATCH: str = os.getenv("CYBERTOWN_STARTUP_BATCH", "on").strip().lower()
+
     # 治理与复现标识
     HARDWARE_PROFILE: str = os.getenv("CYBERTOWN_HARDWARE_PROFILE", "").strip()
     GOVERNANCE_POLICY_VERSION: str = os.getenv(

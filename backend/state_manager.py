@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime
 from typing import Dict, Optional
 from batch_generator import get_batch_generator
+from config import settings
 
 class NPCStateManager:
     """NPC状态管理器
@@ -43,8 +44,11 @@ class NPCStateManager:
         self._running = True
         print("🚀 启动NPC状态自动更新...")
         
-        # 立即执行一次更新
-        await self._update_npc_states()
+        # 远端服务可关闭启动即调用模型，避免健康检查被外部 API 延迟阻塞。
+        if settings.STARTUP_BATCH in ("on", "true", "1", "enabled"):
+            await self._update_npc_states()
+        else:
+            print("⏭️  已跳过启动时的模型批量生成")
         
         # 启动定时更新任务
         self._update_task = asyncio.create_task(self._auto_update_loop())
