@@ -126,6 +126,7 @@ async def runtime_config():
             "action_proposal": settings.ACTION_PROPOSAL,
             "memory_ledger": settings.MEMORY_LEDGER,
             "min_credibility": settings.MEMORY_MIN_CREDIBILITY,
+            "startup_batch": settings.STARTUP_BATCH,
             "policy_version": settings.GOVERNANCE_POLICY_VERSION,
             "hardware_profile": hardware_profile(),
         }
