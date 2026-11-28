@@ -34,7 +34,8 @@ CYBERTOWN_NPC_UPDATE_INTERVAL=3600
 cd /data/czy/cybertown-eval
 set -a; . ./cybertown-eval.env; set +a
 bash /data/czy/PneumoniaHBoV-MAS/runtime/h100_network/with_network.sh \
-  .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 28083
+  .venv/bin/python -m uvicorn main:app --app-dir /data/czy/cybertown-eval/backend \
+  --host 127.0.0.1 --port 28083
 ```
 
 端口 `28083` 是示例隔离端口。切换前先检查端口和资源，不能停止其他项目服务。
