@@ -385,6 +385,7 @@ size = Vector2(107, 65)
 script = ExtResource("1_tbgi4")
 
 [node name="Background" type="Sprite2D" parent="."]
+visible = false
 position = Vector2(644.49994, 371.25)
 scale = Vector2(1.4747808, 1.1394081)
 texture = ExtResource("5_tbgi4")
@@ -396,38 +397,41 @@ scale = Vector2(0.09239753, 0.12666555)
 texture = ExtResource("8_tipki")
 
 [node name="Player" parent="." instance=ExtResource("2_sugp2")]
-position = Vector2(453, 492)
+position = Vector2(1100, 640)
 
 [node name="NPCs" type="Node2D" parent="."]
 
 [node name="NPC_Zhang" parent="NPCs" instance=ExtResource("3_jyhfs")]
-position = Vector2(367, 172)
+position = Vector2(430, 390)
+wander_enabled = false
 
 [node name="NPC_Li" parent="NPCs" instance=ExtResource("3_jyhfs")]
-position = Vector2(1071, 164)
+position = Vector2(1125, 470)
 npc_name = "李四"
 npc_title = "产品经理"
 sprite_frames = SubResource("SpriteFrames_tbgi4")
 move_speed = 20.0
+wander_enabled = false
 
 [node name="NPC_Wang" parent="NPCs" instance=ExtResource("3_jyhfs")]
 z_index = 1
-position = Vector2(206, 423)
+position = Vector2(1770, 400)
 npc_name = "王五"
 npc_title = "记忆策展人"
 sprite_frames = SubResource("SpriteFrames_dp3eg")
-wander_range = 0.0
+wander_enabled = false
 
 [node name="NPC_Zhao" parent="NPCs" instance=ExtResource("3_jyhfs")]
 z_index = 1
-position = Vector2(206, 164)
+position = Vector2(270, 1040)
 npc_name = "赵六"
 npc_title = "安全审计员"
-wander_range = 0.0
+wander_enabled = false
 
 [node name="DialogueUI" parent="." instance=ExtResource("5_tefeu")]
 
 [node name="Walls" type="Node2D" parent="."]
+visible = false
 
 [node name="TopWall" type="StaticBody2D" parent="Walls"]
 

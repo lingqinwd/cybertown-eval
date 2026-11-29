@@ -42,6 +42,7 @@ func _ready():
 	Config.log_info("玩家初始化完成")
 	# 启用相机
 	camera.enabled = true
+	camera.make_current()
 	# 播放默认动画
 	if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 		animated_sprite.play("idle")

@@ -71,6 +71,7 @@ if ($conn) {
 Say "[3/4] 启动后端（新窗口）..."
 $inner = "`$Host.UI.RawUI.WindowTitle='Cybertown Backend'; " +
          "cd '$backend'; " +
+         "`$env:PYTHONIOENCODING='utf-8'; `$env:PYTHONUTF8='1'; " +
          "`$env:MEMORY_MODE='off'; " +
          "& '$Python' -m uvicorn main:app --host 127.0.0.1 --port 8000"
 Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoExit', '-Command', $inner | Out-Null

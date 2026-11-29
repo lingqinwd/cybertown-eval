@@ -84,6 +84,16 @@
 
 `data/town_manifest.json` 将地图、街区、地标、物品和角色职责做成可校验的数据合同。当前包含 **5 个街区、8 个治理道具、6 类权威物品和 4 个角色 profile**。每个对象都有唯一标识、所属治理层和可回查字段，目录摘要会写入治理状态与每条证据事件。Godot 的目录面板因此能展示“当前世界定义”，而不是只显示装饰性文本。原创总览图和角色设定图见 `docs/images/mistline_town_overview_generated.png` 与 `docs/images/mistline_npc_lineup_generated.png`。
 
+运行地图已从重复房间改为五种可辨识的空间结构。实验室保留原始室内素材并增加工作台，关系广场使用喷泉和四个关系亭台，记忆档案馆使用书架与档案柜，证据回放台使用服务器机柜与回放屏幕，静默花园使用水池、树木和弯曲小径。五个入口与中央治理中枢由连续道路连接，靠近门廊按 `E` / `Enter` 进入，数字键 `1`—`5` 直接跳转，`H` / `0` 返回中枢。绘制的门、建筑和景观节点与独立碰撞体共享坐标。
+
+玩家在中央中枢看到城镇总览，进入街区后相机会自动放大到室内尺度。可用 `CYBERTOWN_START_ZONE=lab|forum|archive|relay|garden` 启动到指定街区进行截图或逐区验收，设置 `CYBERTOWN_CLEAN_SHOT=1` 可隐藏关系和目录面板。
+
+四个新增街区的完整场景底图保存在 `godot/assets/districts/`。`forum_room_gen.png`、`archive_room_gen.png`、`relay_room_gen.png` 和 `garden_room_gen.png` 是按统一俯视像素风生成并经过项目尺寸适配的正式运行素材，分别呈现关系庭院、记忆档案馆、证据回放控制室和静默花园。每张底图都包含地面纹理、厚墙、门廊、建筑内饰和可辨识道具。`tools/build_district_assets.py` 仍保留程序化回退底图，便于无生成素材环境复现。角色由 `godot/assets/characters/` 图集提供，碰撞体在 `room_district_map.gd` 中按家具与景观布局单独构建。
+
+街区内的九个治理物品使用 `godot/assets/props/governance_props.png` 的透明像素精灵，作为独立 `Sprite2D` 节点放置在房间地面上。玩家靠近后按 `E` 调查，调查状态会改变道具显示并写入本轮运行状态；NPC 对话仍沿用原有 `Area2D` 交互和后端 API。该设计把“走进空间、接触证据、触发治理语义”变成可实际游玩的闭环。
+
+素材结构与碰撞验收表见 [docs/DISTRICT_ASSET_PROVENANCE.md](docs/DISTRICT_ASSET_PROVENANCE.md)。
+
 后端提供治理、世界、记忆、关系、场景和回放接口，当前有 **154 个单元测试**：
 
 ```bash

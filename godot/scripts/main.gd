@@ -10,12 +10,14 @@ extends Node2D
 # API客户端
 var api_client: Node = null
 var catalog_panel: Control = null
+var expanded_map: Node2D = null
 
 # NPC状态更新计时器
 var status_update_timer: float = 0.0
 
 func _ready():
 	print("[INFO] 主场景初始化")
+	_disable_legacy_collisions()
 	
 	# 关系面板（右上角，按 R 显示/隐藏）。只读 /relations/graph，不影响对话逻辑
 	# 必须挂在 CanvasLayer 下：Control 直接挂 Node2D 时锚点相对零尺寸父矩形，会被推出屏幕
@@ -40,8 +42,22 @@ func _ready():
 	else:
 		print("[WARN] 世界目录面板脚本未找到")
 
+	# 扩展运行地图把五个逻辑街区真正绘制成可移动的独立空间。
+	# 每个街区复用原有房间素材，同时拥有墙体、门廊和碰撞边界。
+	var map_script: GDScript = load("res://scripts/room_district_map.gd")
+	if map_script:
+		print("[INFO] 运行地图脚本: ", map_script.resource_path)
+		expanded_map = map_script.new()
+		expanded_map.name = "ExpandedTownMap"
+		add_child(expanded_map)
+		move_child(expanded_map, 0)
+	else:
+		print("[WARN] 扩展运行地图脚本未找到")
+
 	# 自动化截图（仅当设置了 CYBERTOWN_SHOT 时启用）：导出视口图像后退出
 	if not OS.get_environment("CYBERTOWN_SHOT").is_empty():
+		if not OS.get_environment("CYBERTOWN_CLEAN_SHOT").is_empty():
+			ui_layer.visible = false
 		_auto_screenshot()
 
 	# 获取API客户端
@@ -56,6 +72,18 @@ func _ready():
 		api_client.get_world_catalog()
 	else:
 		print("[ERROR] API客户端未找到")
+
+func _disable_legacy_collisions() -> void:
+	# 原始场景的墙体节点保留作兼容参考，但不能与新地图的门廊碰撞重复。
+	var legacy_walls := get_node_or_null("Walls")
+	if legacy_walls == null:
+		return
+	legacy_walls.visible = false
+	legacy_walls.process_mode = Node.PROCESS_MODE_DISABLED
+	for node in legacy_walls.find_children("*", "CollisionShape2D", true, false):
+		var shape := node as CollisionShape2D
+		if shape:
+			shape.set_deferred("disabled", true)
 
 func _process(delta: float):
 	# 定时更新NPC状态
