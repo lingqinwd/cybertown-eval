@@ -1,6 +1,8 @@
 # 玩家控制脚本
 extends CharacterBody2D
 
+const CHARACTER_RENDER_SIZE := Vector2(34.0, 52.0)
+
 # 移动速度
 @export var speed: float = 200.0
 
@@ -40,12 +42,35 @@ func _ready():
 		print("[WARN] 玩家没有RunningSound节点,走路音效已禁用")
 
 	Config.log_info("玩家初始化完成")
+	_normalize_character_visual()
 	# 启用相机
 	camera.enabled = true
 	camera.make_current()
 	# 播放默认动画
 	if animated_sprite.sprite_frames != null and animated_sprite.sprite_frames.has_animation("idle"):
 		animated_sprite.play("idle")
+
+func _normalize_character_visual() -> void:
+	var collision_shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if collision_shape:
+		var collision_rect := collision_shape.shape as RectangleShape2D
+		if collision_rect:
+			collision_rect.size = CHARACTER_RENDER_SIZE
+		collision_shape.position = Vector2.ZERO
+	if animated_sprite.sprite_frames == null or not animated_sprite.sprite_frames.has_animation("idle"):
+		return
+	var texture := animated_sprite.sprite_frames.get_frame_texture("idle", 0)
+	if texture == null or texture.get_size().x <= 0.0 or texture.get_size().y <= 0.0:
+		return
+	animated_sprite.scale = Vector2(
+		CHARACTER_RENDER_SIZE.x / texture.get_size().x,
+		CHARACTER_RENDER_SIZE.y / texture.get_size().y
+	)
+
+func set_floor_point_collision(enabled: bool) -> void:
+	$CollisionShape2D.disabled = enabled
+	$FootCollision.disabled = not enabled
+	safe_margin = 0.01 if enabled else 0.08
 
 func _physics_process(_delta: float):
 	# 如果正在交互,禁用移动
@@ -62,8 +87,10 @@ func _physics_process(_delta: float):
 	# 获取输入方向
 	var input_direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 
-	# 设置速度
-	velocity = input_direction * speed
+	# 街区底图和碰撞在房间模式下按同一比例放大。
+	# 同步放大玩家的世界速度，换算回街区逻辑坐标后仍保持原版小镇的移动手感。
+	var room_scale := float(get_meta("cybertown_room_scale", 1.0))
+	velocity = input_direction * speed * room_scale
 
 	# 移动
 	move_and_slide()

@@ -75,6 +75,31 @@ class TestStateDigest(unittest.TestCase):
         self.assertTrue(state.events()[-1]["state_hash"])
         self.assertTrue(verdict.decision_id)
 
+    def test_scene_item_inspection_is_governed_and_rejects_wrong_district(self):
+        state = build_demo_state()
+        verdict = apply_action(
+            state,
+            "inspect_scene_item",
+            {"item_id": "forum_design", "district": "forum"},
+            "player",
+            trace_id="tr_scene_item",
+            model_profile="local-workstation",
+        )
+        self.assertTrue(verdict.accepted)
+        self.assertIn("scene_item:forum_design=inspected", verdict.effects)
+        self.assertEqual(state.events()[-1]["trace_id"], "tr_scene_item")
+        self.assertTrue(verdict.evidence_ids)
+
+        rejected = apply_action(
+            state,
+            "inspect_scene_item",
+            {"item_id": "forum_design", "district": "garden"},
+            "player",
+            trace_id="tr_scene_item_bad",
+        )
+        self.assertFalse(rejected.accepted)
+        self.assertEqual(rejected.code, "precondition_failed")
+
 
 class TestMemoryProvenance(unittest.TestCase):
     def test_provenance_and_expiry(self):

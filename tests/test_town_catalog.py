@@ -13,7 +13,7 @@ class TestTownCatalog(unittest.TestCase):
     def test_catalog_has_distinct_world_content(self):
         catalog = get_catalog()
         self.assertEqual(catalog["town_id"], "mistline-town")
-        self.assertGreaterEqual(len(catalog["map"]["districts"]), 5)
+        self.assertEqual(len(catalog["map"]["districts"]), 4)
         self.assertGreaterEqual(len(catalog["props"]), 8)
         self.assertEqual(set(catalog["npc_profiles"]), {"张三", "李四", "王五", "赵六"})
         self.assertTrue(catalog["validation"]["valid"])
@@ -37,7 +37,7 @@ class TestTownCatalog(unittest.TestCase):
         self.assertTrue(all(item.get("governance_layer") for item in districts))
         self.assertTrue(all(item.get("landmarks") for item in districts))
         self.assertEqual({item["id"] for item in districts},
-                         {"lab", "forum", "archive", "relay", "garden"})
+                         {"forum", "archive", "relay", "garden"})
 
 
 if __name__ == "__main__":

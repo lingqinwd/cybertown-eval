@@ -27,6 +27,7 @@ func _ready():
 	send_button.pressed.connect(_on_send_button_pressed)
 	close_button.pressed.connect(_on_close_button_pressed)
 	player_input.text_submitted.connect(_on_text_submitted)
+	_style_dialogue_view()
 
 	# 获取API客户端
 	api_client = get_node_or_null("/root/APIClient")
@@ -36,6 +37,72 @@ func _ready():
 		api_client.chat_error.connect(_on_chat_error)
 
 	print("[INFO] 对话UI初始化完成")
+
+func _style_dialogue_view() -> void:
+	"""统一对话层的视觉层级，让输入和叙事文本在任何街区都清晰可读。"""
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.018, 0.045, 0.085, 0.97)
+	panel_style.border_color = Color("#63D9E3")
+	panel_style.set_border_width_all(1)
+	panel_style.corner_radius_top_left = 16
+	panel_style.corner_radius_top_right = 16
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+	panel_style.shadow_size = 16
+	panel.add_theme_stylebox_override("panel", panel_style)
+	npc_name_label.add_theme_color_override("font_color", Color("#F0FDFF"))
+	npc_name_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
+	npc_name_label.add_theme_constant_override("shadow_offset_x", 2)
+	npc_name_label.add_theme_constant_override("shadow_offset_y", 2)
+	npc_title_label.add_theme_color_override("font_color", Color("#8FD6E2"))
+	dialogue_text.add_theme_color_override("default_color", Color("#E4F6FA"))
+	dialogue_text.add_theme_font_size_override("normal_font_size", 16)
+	dialogue_text.add_theme_constant_override("line_separation", 4)
+	# 对话区保持无滚动条布局；历史内容仍保留在 RichTextLabel 中，
+	# 避免默认滚动条主题把整块叙事区域覆盖成浅灰色。
+	dialogue_text.scroll_active = false
+	dialogue_text.scroll_following = true
+	# RichTextLabel 默认主题会绘制浅灰底，三个主题槽统一成深色叙事底。
+	var transcript_style := StyleBoxFlat.new()
+	transcript_style.bg_color = Color(0.025, 0.065, 0.11, 0.92)
+	transcript_style.border_color = Color(0.25, 0.55, 0.64, 0.36)
+	transcript_style.set_border_width_all(1)
+	transcript_style.corner_radius_top_left = 9
+	transcript_style.corner_radius_top_right = 9
+	transcript_style.corner_radius_bottom_left = 9
+	transcript_style.corner_radius_bottom_right = 9
+	dialogue_text.add_theme_stylebox_override("normal", transcript_style)
+	dialogue_text.add_theme_stylebox_override("background", transcript_style)
+	dialogue_text.add_theme_stylebox_override("fill", transcript_style)
+	dialogue_text.add_theme_stylebox_override("focus", transcript_style)
+	dialogue_text.focus_mode = Control.FOCUS_NONE
+	dialogue_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	player_input.add_theme_font_size_override("font_size", 14)
+	player_input.add_theme_color_override("font_color", Color("#EAFBFF"))
+	player_input.add_theme_color_override("font_placeholder_color", Color("#7D9EAA"))
+	player_input.add_theme_stylebox_override("normal", _field_style(Color(0.03, 0.09, 0.14, 0.96), Color("#3A7287")))
+	player_input.add_theme_stylebox_override("focus", _field_style(Color(0.04, 0.12, 0.17, 0.99), Color("#63D9E3")))
+	_style_dialogue_button(send_button, Color("#15465B"), Color("#63D9E3"), Color("#1D6680"))
+	_style_dialogue_button(close_button, Color("#202F43"), Color("#7696A7"), Color("#31475D"))
+
+func _field_style(background: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.corner_radius_top_left = 9
+	style.corner_radius_top_right = 9
+	style.corner_radius_bottom_left = 9
+	style.corner_radius_bottom_right = 9
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	return style
+
+func _style_dialogue_button(button: Button, background: Color, border: Color, hover: Color) -> void:
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color("#EAFBFF"))
+	button.add_theme_stylebox_override("normal", _field_style(background, border))
+	button.add_theme_stylebox_override("hover", _field_style(hover, Color("#A7F1F3")))
+	button.add_theme_stylebox_override("pressed", _field_style(Color("#0D2A38"), Color("#D2FFFF")))
 
 # ⭐ 处理对话框快捷键
 func _input(event: InputEvent):
@@ -96,18 +163,28 @@ func start_dialogue(npc_name: String):
 
 	# 清空对话内容
 	dialogue_text.clear()
-	dialogue_text.append_text("[color=gray]与 " + npc_name + " 的对话开始...[/color]\n")
+	dialogue_text.append_text("[color=#9BB9C7]与 " + npc_name + " 的对话开始…[/color]\n")
 
 	# 清空输入框
 	player_input.text = ""
 
 	# 显示对话框
 	show_dialogue()
+	# 可见状态切换后再次应用，避免主题焦点状态覆盖叙事底色。
+	_style_dialogue_view()
 
-	# 聚焦输入框
-	player_input.grab_focus()
+	# 延迟到当前 E 交互事件完成后再聚焦输入框，避免打开对话的快捷键
+	# 被 LineEdit 当成玩家消息首字母写进去。
+	call_deferred("_focus_input_after_open")
 
 	print("[INFO] 开始对话: ", npc_name)
+
+func _focus_input_after_open() -> void:
+	if not visible:
+		return
+	player_input.text = ""
+	player_input.grab_focus()
+	player_input.caret_column = player_input.text.length()
 
 func show_dialogue():
 	"""显示对话框"""
@@ -161,7 +238,7 @@ func send_message():
 	player_input.text = ""
 	
 	# 显示等待提示
-	dialogue_text.append_text("[color=gray]等待回复...[/color]\n")
+	dialogue_text.append_text("[color=#9BB9C7]等待回复…[/color]\n")
 	
 	# 发送API请求
 	if api_client:
@@ -176,7 +253,7 @@ func _on_chat_response_received(npc_name: String, message: String):
 	
 	# 移除"等待回复..."
 	var text = dialogue_text.get_parsed_text()
-	if text.ends_with("等待回复...\n"):
+	if text.ends_with("等待回复…\n") or text.ends_with("等待回复...\n"):
 		# 清除最后一行
 		dialogue_text.clear()
 		var lines = text.split("\n")

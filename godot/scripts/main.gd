@@ -10,7 +10,9 @@ extends Node2D
 # API客户端
 var api_client: Node = null
 var catalog_panel: Control = null
+var relations_panel: Control = null
 var expanded_map: Node2D = null
+var overview_panel: Control = null
 
 # NPC状态更新计时器
 var status_update_timer: float = 0.0
@@ -28,9 +30,10 @@ func _ready():
 
 	var panel_script: GDScript = load("res://scripts/relations_panel.gd")
 	if panel_script:
-		var panel: Control = panel_script.new()
-		panel.name = "RelationsPanel"
-		ui_layer.add_child(panel)
+		relations_panel = panel_script.new()
+		relations_panel.name = "RelationsPanel"
+		relations_panel.visible = false
+		ui_layer.add_child(relations_panel)
 	else:
 		print("[WARN] 关系面板脚本未找到")
 
@@ -38,12 +41,13 @@ func _ready():
 	if catalog_panel_script:
 		catalog_panel = catalog_panel_script.new()
 		catalog_panel.name = "TownCatalogPanel"
+		catalog_panel.visible = false
 		ui_layer.add_child(catalog_panel)
 	else:
 		print("[WARN] 世界目录面板脚本未找到")
 
-	# 扩展运行地图把五个逻辑街区真正绘制成可移动的独立空间。
-	# 每个街区复用原有房间素材，同时拥有墙体、门廊和碰撞边界。
+	# 扩展运行地图把四个主题街区真正绘制成可移动的独立空间。
+	# 现有街区底图、碰撞遮罩和入口作为冻结基线，只重做中枢与交互层。
 	var map_script: GDScript = load("res://scripts/room_district_map.gd")
 	if map_script:
 		print("[INFO] 运行地图脚本: ", map_script.resource_path)
@@ -51,8 +55,21 @@ func _ready():
 		expanded_map.name = "ExpandedTownMap"
 		add_child(expanded_map)
 		move_child(expanded_map, 0)
+		_configure_npc_roaming()
 	else:
 		print("[WARN] 扩展运行地图脚本未找到")
+
+	var overview_script: GDScript = load("res://scripts/town_overview_panel.gd")
+	if overview_script:
+		var overview_layer := CanvasLayer.new()
+		overview_layer.name = "OverviewLayer"
+		overview_layer.layer = 60
+		add_child(overview_layer)
+		overview_panel = overview_script.new()
+		overview_panel.name = "TownOverviewPanel"
+		overview_layer.add_child(overview_panel)
+		overview_panel.set_map(expanded_map)
+		overview_panel.zone_requested.connect(_on_overview_zone_requested)
 
 	# 自动化截图（仅当设置了 CYBERTOWN_SHOT 时启用）：导出视口图像后退出
 	if not OS.get_environment("CYBERTOWN_SHOT").is_empty():
@@ -84,6 +101,68 @@ func _disable_legacy_collisions() -> void:
 		var shape := node as CollisionShape2D
 		if shape:
 			shape.set_deferred("disabled", true)
+
+func _configure_npc_roaming() -> void:
+	if not is_instance_valid(expanded_map):
+		return
+	var assignments := {
+		"NPC_Zhang": "garden",
+		"NPC_Li": "forum",
+		"NPC_Wang": "archive",
+		"NPC_Zhao": "relay"
+	}
+	# 这些区域是逻辑坐标中的地面走廊，不覆盖喷泉、桌面、花坛、
+	# 服务器机柜等静态碰撞体。NPC 仍受 CharacterBody2D 碰撞约束，
+	# 但目标采样先避开明显不可站立的装饰，减少“站在家具里”的视觉错位。
+	var safe_regions := {
+		"NPC_Zhang": [
+			# 花园右侧连续石路；避开池塘踏石、中央温室和两侧树冠。
+			Rect2(1828, 948, 76, 66)
+		],
+		"NPC_Li": [
+			# 入口上方的中央石路，避开喷泉、花坛和底部门廊屋顶。
+			Rect2(552, 372, 116, 54)
+		],
+		"NPC_Wang": [
+			# 档案馆左桌与中央展柜之间的连续木地板，避开两张桌面。
+			Rect2(1628, 388, 96, 50)
+		],
+		"NPC_Zhao": [
+			# 回放台右下侧地板，避开中央控制台、圆桌和右侧机柜。
+			Rect2(680, 960, 110, 62)
+		]
+	}
+	for node_name in assignments:
+		var npc := get_node_or_null("NPCs/" + str(node_name))
+		if npc == null or not npc.has_method("set_wander_regions"):
+			continue
+		npc.set_wander_regions(safe_regions.get(node_name, []))
+
+func _toggle_town_overview() -> void:
+	if is_instance_valid(overview_panel) and overview_panel.has_method("toggle"):
+		overview_panel.toggle()
+
+func _close_town_overview() -> void:
+	if is_instance_valid(overview_panel) and overview_panel.has_method("close"):
+		overview_panel.close()
+
+func _toggle_relations_panel() -> void:
+	if is_instance_valid(relations_panel):
+		relations_panel.visible = not relations_panel.visible
+	if is_instance_valid(catalog_panel) and relations_panel.visible:
+		catalog_panel.visible = false
+
+func _toggle_catalog_panel() -> void:
+	if is_instance_valid(catalog_panel):
+		catalog_panel.visible = not catalog_panel.visible
+	if is_instance_valid(relations_panel) and catalog_panel.visible:
+		relations_panel.visible = false
+
+func _on_overview_zone_requested(zone_id: String) -> void:
+	if is_instance_valid(overview_panel) and overview_panel.has_method("close"):
+		overview_panel.close()
+	if is_instance_valid(expanded_map):
+		expanded_map.call("_teleport_to_zone", zone_id)
 
 func _process(delta: float):
 	# 定时更新NPC状态

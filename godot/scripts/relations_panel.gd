@@ -72,12 +72,9 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_R:
-			visible = not visible
-			if visible:
-				_refresh()
+func _unhandled_input(_event: InputEvent) -> void:
+	# R 键由主地图统一路由，避免面板显示状态被同一事件切换两次。
+	return
 
 
 func _refresh() -> void:
@@ -93,13 +90,8 @@ func _refresh() -> void:
 
 
 func _host_only() -> String:
-	"""把 http://host:port/relations/graph 缩短成 host:port，标题和报错里显示。"""
-	var u: String = _url
-	u = u.replace("http://", "").replace("https://", "")
-	var slash: int = u.find("/")
-	if slash > 0:
-		u = u.substr(0, slash)
-	return u
+	"""后端地址只留在调试日志中，玩家界面显示叙事化状态。"""
+	return "世界状态"
 
 
 func _set_status(text: String) -> void:
@@ -113,14 +105,14 @@ func _on_request_completed(result: int, response_code: int,
 		_headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS:
 		# 后端没启动时最常见就是这个分支：连接被拒 / 超时
-		_set_status("连不上 %s（后端没启动？）" % _host_only())
+		_set_status("关系数据暂不可用 · 稍后自动重试")
 		return
 	if response_code != 200:
-		_set_status("后端返回 %d（路径或参数不对）" % response_code)
+		_set_status("关系数据暂不可用 · 稍后自动重试")
 		return
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if typeof(parsed) != TYPE_DICTIONARY:
-		_set_status("数据格式异常")
+		_set_status("关系数据正在整理")
 		return
 	var data: Dictionary = parsed
 	_nodes = data.get("nodes", [])
@@ -132,19 +124,29 @@ func _on_request_completed(result: int, response_code: int,
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, PANEL_SIZE), COLOR_BG, true)
-	draw_rect(Rect2(Vector2.ZERO, PANEL_SIZE), Color(0.25, 0.35, 0.55, 0.9), false, 1.0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.065, 0.12, 0.97)
+	panel_style.border_color = Color(0.36, 0.76, 0.86, 0.72)
+	panel_style.set_border_width_all(1)
+	panel_style.corner_radius_top_left = 14
+	panel_style.corner_radius_top_right = 14
+	panel_style.corner_radius_bottom_left = 14
+	panel_style.corner_radius_bottom_right = 14
+	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.35)
+	panel_style.shadow_size = 12
+	draw_style_box(panel_style, Rect2(Vector2.ZERO, PANEL_SIZE))
+	draw_rect(Rect2(14, 38, PANEL_SIZE.x - 28, 1), Color(0.36, 0.76, 0.86, 0.26), true)
 
 	var font := ThemeDB.fallback_font
-	var title: String = "NPC 关系图 · %s（按 R 隐藏）" % _host_only()
-	draw_string(font, Vector2(12, 22), title,
+	var title: String = "关系网络  ·  世界状态"
+	draw_string(font, Vector2(16, 23), title,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, COLOR_TITLE)
-	draw_string(font, Vector2(12, PANEL_SIZE.y - 10), _status,
+	draw_string(font, Vector2(16, PANEL_SIZE.y - 14), "R 关闭  ·  " + _status,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, COLOR_TEXT)
 
 	var count: int = _nodes.size()
 	if count == 0 or _edges.is_empty():
-		draw_string(font, Vector2(12, 52), "暂无关系数据（后端未启动或未施加事件）",
+		draw_string(font, Vector2(16, 70), "关系状态等待后端同步",
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, COLOR_TEXT)
 		return
 
@@ -182,7 +184,12 @@ func _draw() -> void:
 		if not positions.has(id):
 			continue
 		var pos: Vector2 = positions[id]
-		draw_circle(pos, 16.0, COLOR_NODE)
+		var node_color: Color = COLOR_NODE
+		if i < _nodes.size():
+			var tag := str(_nodes[i].get("type", "neutral"))
+			node_color = TYPE_COLORS.get(tag, COLOR_NODE)
+		draw_circle(pos, 23.0, Color(node_color, 0.10))
+		draw_circle(pos, 16.0, node_color)
 		draw_circle(pos, 16.0, COLOR_TITLE, false, 1.0)
 		draw_string(font, pos + Vector2(-14, 34), id,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 12, COLOR_TEXT)

@@ -8,13 +8,16 @@ signal chat_error(error_message: String)
 signal npc_status_received(dialogues: Dictionary)
 signal npc_list_received(npcs: Array)
 signal world_catalog_received(catalog: Dictionary)
+signal world_action_received(item_id: String, verdict: Dictionary)
 
 # HTTP请求节点
 var http_chat: HTTPRequest
 var http_status: HTTPRequest
 var http_npcs: HTTPRequest
 var http_catalog: HTTPRequest
+var http_world_action: HTTPRequest
 var chat_started_at_ms: int = 0
+var world_action_item_id: String = ""
 
 func _ready():
 	# 创建HTTP请求节点
@@ -22,17 +25,20 @@ func _ready():
 	http_status = HTTPRequest.new()
 	http_npcs = HTTPRequest.new()
 	http_catalog = HTTPRequest.new()
+	http_world_action = HTTPRequest.new()
 	
 	add_child(http_chat)
 	add_child(http_status)
 	add_child(http_npcs)
 	add_child(http_catalog)
+	add_child(http_world_action)
 	
 	# 连接信号
 	http_chat.request_completed.connect(_on_chat_request_completed)
 	http_status.request_completed.connect(_on_status_request_completed)
 	http_npcs.request_completed.connect(_on_npcs_request_completed)
 	http_catalog.request_completed.connect(_on_catalog_request_completed)
+	http_world_action.request_completed.connect(_on_world_action_request_completed)
 	
 	print("[INFO] API客户端初始化完成")
 
@@ -143,6 +149,36 @@ func get_world_catalog() -> void:
 	if error != OK:
 		print("[ERROR] 获取世界目录失败: ", error)
 
+func inspect_scene_item(item_id: String, district: String, action_text: String = "") -> void:
+	"""把街区道具调查提交给后端白名单，失败时不阻断本地试玩。"""
+	if Config.API_WORLD_ACTION.is_empty():
+		world_action_received.emit(item_id, {"accepted": false, "code": "api_unavailable", "message": "后端地址未配置"})
+		return
+	if http_world_action.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		print("[WARN] 场景道具裁决请求正在处理中,跳过本次请求")
+		return
+	var data := {
+		"action": "inspect_scene_item",
+		"player_id": "player",
+		"args": {
+			"item_id": item_id,
+			"district": district,
+			"action": action_text,
+		}
+	}
+	world_action_item_id = item_id
+	print("[API] POST /world/action -> ", data)
+	var error := http_world_action.request(
+		Config.API_WORLD_ACTION,
+		["Content-Type: application/json"],
+		HTTPClient.METHOD_POST,
+		JSON.stringify(data)
+	)
+	if error != OK:
+		world_action_item_id = ""
+		print("[ERROR] 场景道具裁决请求失败: ", error)
+		world_action_received.emit(item_id, {"accepted": false, "code": "request_failed", "message": "网络请求失败"})
+
 func _on_npcs_request_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	"""处理NPC列表响应"""
 	if response_code != 200:
@@ -172,3 +208,17 @@ func _on_catalog_request_completed(_result: int, response_code: int, _headers: P
 		print("[WARN] 世界目录响应解析失败")
 		return
 	world_catalog_received.emit(json.data)
+
+func _on_world_action_request_completed(_result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var item_id := world_action_item_id
+	world_action_item_id = ""
+	if response_code != 200:
+		print("[WARN] 场景道具裁决失败: HTTP ", response_code)
+		world_action_received.emit(item_id, {"accepted": false, "code": "http_error", "message": "后端返回 %d" % response_code})
+		return
+	var json := JSON.new()
+	if json.parse(body.get_string_from_utf8()) != OK or not (json.data is Dictionary):
+		print("[WARN] 场景道具裁决响应解析失败")
+		world_action_received.emit(item_id, {"accepted": false, "code": "invalid_response", "message": "响应解析失败"})
+		return
+	world_action_received.emit(item_id, json.data)

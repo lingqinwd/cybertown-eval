@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://c4eg1isjbtsp" path="res://assets/characters/character_2.png" id="1_nh2m4"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_abqhh"]
-size = Vector2(37, 58)
+size = Vector2(34, 52)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_abqhh"]
 atlas = ExtResource("1_nh2m4")
@@ -291,9 +291,11 @@ size = Vector2(65, 86)
 
 [node name="NPC" type="CharacterBody2D"]
 script = ExtResource("1_abqhh")
+collision_layer = 1
+collision_mask = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0.5, 1)
+position = Vector2(0, 0)
 shape = SubResource("RectangleShape2D_abqhh")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -324,3 +326,16 @@ offset_right = 122.0
 offset_bottom = 30.0
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 2
+
+[node name="InteractionHint" type="Label" parent="."]
+visible = false
+offset_left = -42.0
+offset_top = 30.0
+offset_right = 42.0
+offset_bottom = 51.0
+theme_override_colors/font_color = Color(0.92, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.12, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "按E交互"
+horizontal_alignment = 1

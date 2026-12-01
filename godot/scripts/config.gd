@@ -8,6 +8,7 @@ var API_BASE_URL: String = "http://127.0.0.1:8000"
 var API_CHAT: String = ""
 var API_NPCS: String = ""
 var API_NPC_STATUS: String = ""
+var API_WORLD_ACTION: String = ""
 
 # ==================== NPC配置 ====================
 const NPC_NAMES = ["张三", "李四", "王五", "赵六"]
@@ -36,12 +37,14 @@ func _ready() -> void:
 	API_CHAT = API_BASE_URL + "/chat"
 	API_NPCS = API_BASE_URL + "/npcs"
 	API_NPC_STATUS = API_BASE_URL + "/npcs/status"
+	API_WORLD_ACTION = API_BASE_URL + "/world/action"
 	var override_url := OS.get_environment("CYBERTOWN_API_BASE_URL").strip_edges()
 	if not override_url.is_empty():
 		API_BASE_URL = override_url.trim_suffix("/")
 	API_CHAT = API_BASE_URL + "/chat"
 	API_NPCS = API_BASE_URL + "/npcs"
 	API_NPC_STATUS = API_BASE_URL + "/npcs/status"
+	API_WORLD_ACTION = API_BASE_URL + "/world/action"
 	log_info("API地址: " + API_BASE_URL)
 
 # ==================== 工具函数 ====================

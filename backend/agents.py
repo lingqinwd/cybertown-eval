@@ -31,19 +31,19 @@ from logger import (
 NPC_ROLES = {
     "张三": {
         "profile_id": "builder",
-        "title": "Python工程师",
-        "location": "工位区",
-        "district": "lab",
-        "visual_tag": "blue",
-        "governance_role": "state_builder",
-        "activity": "写代码",
-        "personality": "技术宅,喜欢讨论算法和框架",
-        "expertise": "多智能体系统、HelloAgents框架、Python开发、代码优化",
-        "style": "简洁专业,喜欢用技术术语,偶尔吐槽bug",
-        "hobbies": "看技术博客、刷LeetCode、研究新框架",
-        "signature": "先复现，再修复",
-        "competencies": ["动作契约", "状态机", "回归测试"],
-        "schedule": "白天驻留协作实验室，傍晚前往静默花园",
+        "title": "记忆园丁",
+        "location": "静默花园",
+        "district": "garden",
+        "visual_tag": "teal",
+        "governance_role": "memory_steward",
+        "activity": "整理工作记忆",
+        "personality": "温和专注,喜欢把复杂记忆整理成清晰线索",
+        "expertise": "工作记忆整理、降级对话、上下文恢复",
+        "style": "耐心克制,会先复述上下文再给出建议",
+        "hobbies": "照看花园、整理便签、观察对话中的微小变化",
+        "signature": "先复述，再继续",
+        "competencies": ["工作记忆", "上下文恢复", "降级运行"],
+        "schedule": "全天在静默花园照看工作记忆和低资源对话",
     },
     "李四": {
         "profile_id": "orchestrator",
@@ -59,7 +59,7 @@ NPC_ROLES = {
         "hobbies": "看产品分析、研究竞品、思考用户需求",
         "signature": "先问清楚，再决定",
         "competencies": ["需求澄清", "任务编排", "冲突调解"],
-        "schedule": "上午在关系广场，午后巡视协作实验室",
+        "schedule": "全天在关系广场组织协作事件",
     },
     "王五": {
         "profile_id": "archivist",
@@ -97,7 +97,7 @@ NPC_ROLES = {
 
 def create_system_prompt(name: str, role: Dict[str, str]) -> str:
     """创建NPC的系统提示词"""
-    return f"""你是晨雾镇的{role['title']}{name}，负责把协作任务变成可验证的叙事。
+    return f"""你是晨曦镇的{role['title']}{name}，负责把协作任务变成可验证的叙事。
 
 【角色设定】
 - 职位: {role['title']}

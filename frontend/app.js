@@ -21,7 +21,7 @@ function escapeHtml(value) {
 
 function setupCanvas() {
   const map = $("map");
-  map.innerHTML = '<canvas id="townCanvas" aria-label="晨雾镇 2D 游戏地图"></canvas><div class="map-hint">点击居民查看资料 · WASD / 方向键移动</div>';
+  map.innerHTML = '<canvas id="townCanvas" aria-label="晨曦镇 2D 游戏地图"></canvas><div class="map-hint">点击居民查看资料 · WASD / 方向键移动</div>';
   canvas = $("townCanvas");
   ctx = canvas.getContext("2d");
   canvas.addEventListener("click", (event) => {

@@ -26,7 +26,7 @@ from world_state import (  # noqa: E402
 class TestConfig(unittest.TestCase):
     def test_loads_repo_config(self):
         cfg = load_world_config()
-        self.assertEqual(cfg["town"], "晨雾镇")
+        self.assertEqual(cfg["town"], "晨曦镇")
         self.assertIn("q_review", cfg["quests"])
         self.assertEqual(cfg["map_size"], [15, 10])
 

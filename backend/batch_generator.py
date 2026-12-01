@@ -124,7 +124,7 @@ class NPCBatchGenerator:
         
         npc_names = list(self.npc_configs.keys())
         example = json.dumps({name: "..." for name in npc_names}, ensure_ascii=False)
-        prompt = f"""请为晨雾镇的{len(npc_names)}个NPC生成当前的对话或行为描述。
+        prompt = f"""请为晨曦镇的{len(npc_names)}个NPC生成当前的对话或行为描述。
 
 【场景】{context}
 

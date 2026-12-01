@@ -4,10 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://dob8a2h4f6gt8" path="res://scenes/player.tscn" id="2_sugp2"]
 [ext_resource type="PackedScene" uid="uid://dxcvuxgvdsx7" path="res://scenes/npc.tscn" id="3_jyhfs"]
 [ext_resource type="Texture2D" uid="uid://dcljwh6jlvwaq" path="res://assets/characters/character_3.png" id="5_o6xl0"]
-[ext_resource type="Texture2D" uid="uid://c6guopaun4bag" path="res://assets/interiors/Japanese_Home_1_preview_48x48.png" id="5_tbgi4"]
 [ext_resource type="PackedScene" uid="uid://cm0yi2d074t64" path="res://scenes/dialogue_ui.tscn" id="5_tefeu"]
 [ext_resource type="Texture2D" uid="uid://ev8s67j8speg" path="res://assets/characters/character_4.png" id="6_o6xl0"]
-[ext_resource type="Texture2D" uid="uid://be80ipi13u6xb" path="res://assets/interiors/小鲸鱼.png" id="8_tipki"]
 [ext_resource type="AudioStream" uid="uid://brhbet2ll8icy" path="res://assets/audio/BGM.ogg" id="9_85g3d"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_tipki"]
@@ -350,7 +348,7 @@ animations = [{
 "texture": SubResource("AtlasTexture_muem4")
 }],
 "loop": true,
-"name": &"default",
+"name": &"idle",
 "speed": 5.0
 }]
 
@@ -384,49 +382,43 @@ size = Vector2(107, 65)
 [node name="Main" type="Node2D"]
 script = ExtResource("1_tbgi4")
 
-[node name="Background" type="Sprite2D" parent="."]
-visible = false
-position = Vector2(644.49994, 371.25)
-scale = Vector2(1.4747808, 1.1394081)
-texture = ExtResource("5_tbgi4")
-metadata/_edit_lock_ = true
-
-[node name="小鲸鱼" type="Sprite2D" parent="Background"]
-position = Vector2(96.62457, -220.50922)
-scale = Vector2(0.09239753, 0.12666555)
-texture = ExtResource("8_tipki")
-
 [node name="Player" parent="." instance=ExtResource("2_sugp2")]
-position = Vector2(1100, 640)
+position = Vector2(1125, 785)
 
 [node name="NPCs" type="Node2D" parent="."]
 
 [node name="NPC_Zhang" parent="NPCs" instance=ExtResource("3_jyhfs")]
-position = Vector2(430, 390)
-wander_enabled = false
+position = Vector2(1865, 995)
+npc_name = "张三"
+npc_title = "记忆园丁"
+move_speed = 28.0
+wander_range = 150.0
+wander_enabled = true
 
 [node name="NPC_Li" parent="NPCs" instance=ExtResource("3_jyhfs")]
-position = Vector2(1125, 470)
+position = Vector2(610, 410)
 npc_name = "李四"
 npc_title = "产品经理"
 sprite_frames = SubResource("SpriteFrames_tbgi4")
-move_speed = 20.0
-wander_enabled = false
+move_speed = 28.0
+wander_enabled = true
 
 [node name="NPC_Wang" parent="NPCs" instance=ExtResource("3_jyhfs")]
 z_index = 1
-position = Vector2(1770, 400)
+position = Vector2(1655, 410)
 npc_name = "王五"
 npc_title = "记忆策展人"
 sprite_frames = SubResource("SpriteFrames_dp3eg")
-wander_enabled = false
+move_speed = 26.0
+wander_enabled = true
 
 [node name="NPC_Zhao" parent="NPCs" instance=ExtResource("3_jyhfs")]
 z_index = 1
-position = Vector2(270, 1040)
+position = Vector2(710, 1000)
 npc_name = "赵六"
 npc_title = "安全审计员"
-wander_enabled = false
+move_speed = 30.0
+wander_enabled = true
 
 [node name="DialogueUI" parent="." instance=ExtResource("5_tefeu")]
 

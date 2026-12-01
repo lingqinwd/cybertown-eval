@@ -336,7 +336,7 @@ _DEFAULT_LOCK = threading.Lock()
 
 
 FALLBACK_WORLD: Dict[str, object] = {
-    "town": "晨雾镇",
+    "town": "晨曦镇",
     "map_size": [15, 10],
     "max_step": 5.0,
     "npc_positions": {"张三": [3, 4], "李四": [7, 4], "王五": [11, 6], "赵六": [2, 2]},

@@ -1,0 +1,9 @@
+[gd_resource type="Theme" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/AlibabaPuHuiTi-3-65-Medium.ttf" id="1_puhui"]
+[ext_resource type="FontFile" path="res://assets/fonts/Times-New-Roman.ttf" id="2_times"]
+
+[resource]
+default_font = ExtResource("1_puhui")
+default_font_size = 16
+fallback_fonts = Array[Font]([ExtResource("2_times")])

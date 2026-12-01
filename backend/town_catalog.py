@@ -1,4 +1,4 @@
-"""晨雾镇的数据目录。
+"""晨曦镇的数据目录。
 
 地图、地标、道具和 NPC 的展示信息集中在 ``data/town_manifest.json``。
 目录是只读输入，后端通过 SHA-256 摘要把它绑定到治理状态，便于报告和跨算力回放
@@ -17,9 +17,9 @@ from governance import stable_hash
 CATALOG_FILE = Path(__file__).resolve().parent.parent / "data" / "town_manifest.json"
 
 _FALLBACK: Dict[str, Any] = {
-    "schema_version": "3.0", "town_id": "mistline-town", "name": "晨雾镇",
+    "schema_version": "3.0", "town_id": "mistline-town", "name": "晨曦镇",
     "tagline": "让每一次对话都能回到同一个可验证的世界",
-    "map": {"id": "mistline-hub", "display_name": "晨雾镇协作中枢", "size": [15, 10], "spawn": [1, 8], "districts": []},
+    "map": {"id": "mistline-hub", "display_name": "晨曦镇协作中枢", "size": [15, 10], "spawn": [1, 8], "districts": []},
     "props": [], "items": [], "npc_profiles": {},
 }
 

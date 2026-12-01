@@ -19,6 +19,7 @@
 | ``accept_quest`` | ``quest_id``                      | 任务存在且状态为 available        |
 | ``complete_quest`` | ``quest_id``                    | 任务为 active，且背包满足所需物品 |
 | ``transfer_item`` | ``from_npc`` / ``item`` / ``qty`` | 来源持有足够数量，qty ∈ [1, 5]    |
+| ``inspect_scene_item`` | ``item_id`` / ``district`` | 道具属于指定街区且调查参数完整 |
 
 每个被受理的动作都会在 ``WorldState`` 里留下一条审计事件；被拒绝的尝试同样记录，
 因此"玩家尝试越权了几次"是可统计的。
@@ -44,6 +45,18 @@ from governance import (
 )
 
 MAX_ITEM_TRANSFER = 5
+
+# 场景道具是 Godot 街区中可调查的叙事锚点。把归属写在后端白名单里，
+# 防止客户端伪造一个不存在的物品或把调查事件挂到错误街区。
+SCENE_ITEM_DISTRICTS = {
+    "forum_design": "forum",
+    "archive_seal": "archive",
+    "archive_register": "archive",
+    "relay_index": "relay",
+    "relay_hash": "relay",
+    "garden_pass": "garden",
+    "garden_memory": "garden",
+}
 
 CODE_OK = "ok"
 CODE_UNKNOWN = "unknown_action"
@@ -176,10 +189,28 @@ def _transfer_item(state: WorldState, args: Dict[str, Any], actor: str):
     return CODE_OK, f"从 {from_npc} 获得 {item}×{qty}", [f"item:{item}+{qty}"]
 
 
+def _inspect_scene_item(state: WorldState, args: Dict[str, Any], actor: str):
+    """记录一次街区道具调查，状态不被客户端直接改写。"""
+    item_id = _get_str(args, "item_id")
+    district = _get_str(args, "district")
+    if not item_id or not district:
+        return CODE_INVALID, "缺少 item_id 或 district", []
+    expected_district = SCENE_ITEM_DISTRICTS.get(item_id)
+    if expected_district is None:
+        return CODE_PRECONDITION, f"场景道具 {item_id} 不存在", []
+    if district != expected_district:
+        return CODE_PRECONDITION, f"{item_id} 不属于街区 {district}", []
+    return CODE_OK, f"已记录 {district} 街区道具调查：{item_id}", [
+        f"scene_item:{item_id}=inspected",
+        f"district:{district}",
+    ]
+
+
 _HANDLERS = {
     "accept_quest": _accept_quest,
     "complete_quest": _complete_quest,
     "transfer_item": _transfer_item,
+    "inspect_scene_item": _inspect_scene_item,
 }
 
 
@@ -190,6 +221,8 @@ def describe_actions() -> List[Dict[str, str]]:
         {"name": "complete_quest", "args": "quest_id", "desc": "交付任务，奖励由任务定义"},
         {"name": "transfer_item", "args": f"from_npc, item, qty(1..{MAX_ITEM_TRANSFER})",
          "desc": "从 NPC 处获得物品"},
+        {"name": "inspect_scene_item", "args": "item_id, district",
+         "desc": "调查街区道具并写入可追溯证据"},
     ]
 
 
