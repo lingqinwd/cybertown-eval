@@ -42,3 +42,25 @@ godot/.godot/
 runs/
 results/
 *.zip
+
+# Codex/render review artifacts and local runtime markers
+docs/render_check*/
+docs/report_text.txt
+docs/images/stage2_*contact_sheet.jpg
+docs/images/signature_handwritten.png
+docs/video/contact_sheet*.jpg
+docs/archive_legacy_*/
+backend/*.pid
+backend/*_stdout.log
+backend/*_stderr.log
+backend/godot_headless_check.log
+tmp/
+tmp_lo_profile/
+tools/*_20261202.py
+experiments/experiment_manifest_20261202.json
+experiments/figure_data_recheck_20261202.json
+experiments/governance/*_rerun.json
+experiments/chinese_working_memory_after.json
+experiments/chinese_working_memory_after_v1.json
+experiments/chinese_working_memory_after_v1_final.json
+experiments/chinese_working_memory_before_v1_final.json
