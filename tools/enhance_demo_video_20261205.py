@@ -134,7 +134,7 @@ def main() -> None:
         "-preset",
         "medium",
         "-crf",
-        "20",
+        "21",
         "-pix_fmt",
         "yuv420p",
         "-c:a",
