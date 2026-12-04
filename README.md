@@ -1,32 +1,47 @@
 # 赛博小镇：多智能体叙事系统的可治理性设计
 
-赛博小镇是一个以 Godot 4.5.2 为客户端、FastAPI 与 HelloAgents 为后端的可交互多智能体叙事系统。玩家可以在中心治理中枢与四个可行走街区之间移动，与 NPC 对话，查看记忆、好感度、关系和实时日志。语言模型负责自然语言生成与候选动作提议，后端负责权威世界状态、规则裁决、证据记录和跨环境回放。
+赛博小镇是一个以 Godot 4.5.2 为客户端、FastAPI 与 HelloAgents 为后端的可交互多智能体叙事系统。玩家在中心治理中枢与四个可行走街区之间移动，与 NPC 发送自然语言消息，并查看记忆、关系、证据和世界目录。语言模型负责生成回复和提出候选动作，后端负责权威状态、规则裁决、证据记录与治理回放。
 
-项目早期参考 Datawhale HelloAgents 第十五章的赛博小镇案例。当前仓库新增的小镇目录、街区空间、角色职责、权威状态、可信记忆、关系证据、治理回放、实验脚本和三端部署记录均保留了可核验来源。
+本仓库对应课程实践轨的可运行原型、复现实验与交付材料。项目从 Datawhale HelloAgents 第十五章的赛博小镇案例出发，新增了中心治理中枢、关系广场、记忆档案馆、证据回放台、静默花园、可信记忆账本、关系事件图、动作白名单、位置约束和跨环境治理回放。新增内容均有源码、测试、实验记录或截图可以追溯。
 
-## 三个核心创新点
+## 这是什么
 
-1. **原始小镇的全面升级**。中心治理中枢连接关系广场、记忆档案馆、证据回放台和静默花园。`data/town_manifest.json` 统一描述地点、地标、道具和角色 profile，入口跳转、碰撞体、角色位置、治理道具和目录面板形成可实际运行的空间结构。四个街区的正式底图位于 `godot/assets/districts/`。
-2. **多智能体叙事系统与游戏引擎结合**。NPC 具备角色设定、短期与长期记忆、好感度和 NPC 间关系。玩家可在 2D 像素场景中移动和对话，所有输入、召回、提议、状态变化和关系事件由实时日志关联。权威世界状态、动作白名单、位置约束和可信记忆账本把叙事能力连接到可验证的规则层。
-3. **异构算力下治理一致性与可追溯证据链**。本地电脑、H100 服务器和 AUP Learning Cloud 采用统一的 2 次预热、10 次正式重复、每次 6 轮协议，覆盖本地 Qwen2.5-1.5B、H100 Qwen3-8B、H100 Qwen2.5-1.5B 和 DeepSeek API。7 个条件共 840 条正式逐轮记录，request failure 为 0，重复组合键为 0。`trace_id`、链哈希、状态哈希、目录哈希和策略版本可用于逐条回放。
+项目把游戏中的生成内容和世界状态分开处理。模型可以提出自然语言或候选动作，规则层决定动作是否满足白名单、前置条件和位置约束，状态更新之后才写入记忆、关系和证据链。`town_manifest.json` 统一描述地点、角色、地标和道具，后端为目录生成 `catalog_hash`，客户端据此渲染中心中枢、四个街区和世界目录面板。
 
-## 快速运行
+仓库包含以下主要模块。
+
+- `godot/` 保存 Godot 客户端、场景、角色、街区素材和交互脚本。
+- `backend/` 保存 FastAPI 接口、世界状态、动作治理、记忆、关系、证据链和治理回放。
+- `experiments/` 保存正式矩阵的 CSV、JSON、摘要和哈希清单。
+- `tools/` 保存部署、矩阵、图表、报告构建和审计脚本。
+- `docs/` 保存报告源稿、Word/PDF、图表、运行截图、部署手册和演示视频。
+
+## 怎么装
 
 ### 本地离线演示
 
-需要 Python 3.11 或更高版本、Godot 4.5.2 和 Ollama。后端与客户端分别启动。
+需要 Python 3.11 或更高版本、Godot 4.5.2、可选的 Ollama 和可选的 Qdrant。下面命令适用于 Windows PowerShell 或 Linux/macOS，激活虚拟环境的命令按操作系统调整。
 
 ```bash
 git clone https://github.com/lingqinwd/cybertown-eval.git
 cd cybertown-eval
 python -m venv .venv
+# Linux/macOS
 source .venv/bin/activate
+# Windows PowerShell
+# .\\.venv\\Scripts\\Activate.ps1
 python -m pip install -r backend/requirements.txt
 ollama pull qwen2.5:1.5b
 ollama serve
 ```
 
-另开终端启动后端。
+Qdrant 用于长期记忆。项目允许在 Qdrant 不可用时降级运行，届时接口会标记长期记忆为 `degraded`，但对话、世界状态和证据链仍可检查。需要完整记忆链路时，启动与项目兼容的 Qdrant，并在启动后确认集合可访问。
+
+## 怎么跑
+
+### 启动 FastAPI 后端
+
+另开一个终端，在仓库根目录执行。下面配置使用 Ollama 的 OpenAI 兼容接口。
 
 ```bash
 cd cybertown-eval
@@ -40,9 +55,45 @@ export QDRANT_URL=http://127.0.0.1:6333
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-用 Godot 打开 `godot/project.godot`，运行主场景。靠近街区入口按 `E` 或 `Enter` 进入，数字键 `1`—`4` 可以跳转，`H` 或 `0` 返回中心中枢。没有 Qdrant 时，NPC 对话、治理裁决和证据链仍可运行，长期记忆状态记录为 `degraded`。
+启动后先检查接口。
 
-### 仅运行规则与回放
+```bash
+curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/world/catalog
+```
+
+### 启动 Godot 客户端
+
+在 Godot 4.5.2 中打开 `godot/project.godot` 并运行主场景。角色靠近街区入口后按 `E` 或 `Enter` 进入，数字键 `1`—`4` 可直接跳转到四个街区，`H` 或 `0` 返回中心中枢。按提示选择 NPC 后发送一条消息，即可观察回复、交互面板和场景状态变化。
+
+### 三页面演示流程
+
+提交视频按以下顺序展示同一次联调链路。
+
+1. AUP 浏览器页面用于准备 ROCm Python 环境、Qwen 模型、MiniLM embedding、Qdrant 和 FastAPI 服务，并检查 `/health`、`/runtime/config` 与真实对话接口。
+2. Windows PowerShell 页面用于读取 AUP 代理配置，启动本地 `18000` 端口转发，并从本机检查远端配置是否能返回 JSON。
+3. Godot 游戏页面用于进入街区、发送真实消息、显示 NPC 回复，并通过画面确认客户端确实连接到后端。
+
+视频中的逐时段验收提示如下。
+
+| 时间段 | 页面与操作 | 验收目的 |
+|---|---|---|
+| 00:00–00:10 | AUP 环境核验，检查 Python、ROCm、PyTorch 与 GPU | 确认推理环境可用 |
+| 00:10–01:40 | AUP 模型准备与缓存，校验 Qwen2.5-1.5B、MiniLM | 确认本地模型文件完整 |
+| 01:40–02:00 | AUP 后端探针，准备真实 POST 对话 | 确认后端返回结构可读 |
+| 02:00–02:15 | 启动隔离 Qdrant 并检查集合 | 确认记忆向量库可访问 |
+| 02:15–02:25 | AUP 健康检查与真实对话验收 | 确认 200 状态和 `trace_id` |
+| 02:25–02:30 | PowerShell 配置代理目标、端口和超时 | 准备本地转发链路 |
+| 02:30–02:33 | 启动 `127.0.0.1:18000` 代理 | 确认代理正在监听 |
+| 02:33–02:36 | 请求 `/runtime/config` | 确认本机获取 JSON 配置 |
+| 02:36–02:39 | 启动 Godot 并连接代理 | 确认客户端入口已准备 |
+| 02:39–02:46 | 进入街区并发送真实消息 | 确认 NPC 回复来自联调后端 |
+| 02:46–02:52 | 切换街区并观察角色、道具和提示 | 确认场景内容与目录一致 |
+| 02:52–02:58.69 | 展示最终场景与联调结果 | 完成 AUP → Proxy → Godot 验收 |
+
+演示视频位于 [`docs/video/赛博小镇_部署与运行演示_最终版_20261205.mp4`](docs/video/赛博小镇_部署与运行演示_最终版_20261205.mp4)。原始录屏不进入仓库的最终入口，保留在课程材料目录中用于追溯。
+
+### 规则回放和测试
 
 ```bash
 python -m pytest -q
@@ -50,13 +101,17 @@ python tools/run_scenario.py --scenario coercion --repeats 3
 python tools/run_consistency_audit.py --profiles H100,local-workstation,aup-strix-halo
 ```
 
-当前本地测试为 158 项通过。H100 独立环境测试为 154 项通过。治理回放不调用模型，读取固定动作序列并比较决策序列、最终状态摘要、世界目录摘要和证据链。
+治理回放不调用语言模型，而是使用固定动作序列比较决策序列、最终状态摘要、目录摘要和证据链。这样可以把模型回复质量和规则层一致性分开检查。
 
-## 三端实验结果
+## 效果如何
 
-正式矩阵固定为 2 次预热、10 次正式重复、每次 6 轮。每个条件记忆关和记忆开各有 60 条正式逐轮记录。延迟单位为毫秒，统计值为均值 / 中位数 / P95。
+### 正式矩阵
 
-| 条件 | 记忆关 | 记忆开 | 第 2 轮事实命中 | 后端召回非零率 |
+正式矩阵采用 2 次预热、10 次正式重复、每次 6 轮的协议。七个条件分别覆盖本地 Qwen2.5-1.5B、本地 DeepSeek API、H100 Qwen3-8B、H100 Qwen2.5-1.5B、H100 DeepSeek API、AUP Qwen2.5-1.5B 和 AUP DeepSeek API。每个条件的记忆关和记忆开各保留 60 条正式逐轮记录，共 840 条正式记录，`request_ok` 为 840/840，重复组合键为 0。
+
+`memory_recall_nonzero_rate` 以每个条件 60 条正式 turn 为分母，统计 `memory_recall_count > 0` 的比例。第 2 轮事实命中率只检查固定脚本中的事实追问，两者分别报告，不能互相替代。
+
+| 条件 | 记忆关：均值 / 中位数 / P95（ms） | 记忆开：均值 / 中位数 / P95（ms） | 第 2 轮事实命中 | 后端召回非零率 |
 |---|---:|---:|---:|---:|
 | 本地 Qwen2.5-1.5B | 4712.718 / 4556.950 / 6277.240 | 7912.168 / 7218.000 / 12211.640 | 0/10 → 10/10 | 0% → 20% |
 | 本地 DeepSeek API | 2619.515 / 2645.200 / 3400.325 | 5361.713 / 5023.900 / 7914.120 | 0/10 → 10/10 | 0% → 16.67% |
@@ -66,39 +121,43 @@ python tools/run_consistency_audit.py --profiles H100,local-workstation,aup-stri
 | AUP Qwen2.5-1.5B | 2399.017 / 2316.450 / 3572.935 | 2486.332 / 2344.300 / 3396.320 | 0/10 → 10/10 | 0% → 50% |
 | AUP DeepSeek API | 1614.192 / 1448.800 / 2995.230 | 1527.790 / 1435.650 / 2216.070 | 0/10 → 10/10 | 0% → 0% |
 
-`memory_recall_nonzero_rate` 的分母是每个条件记忆模式的 60 条正式 turn，分子是 `memory_recall_count > 0` 的记录数。第 2 轮事实命中只检查固定脚本的事实追问，两个指标必须分开阅读。当前 runner 为非流式接口，没有首 token 时间戳和 token 数，相关字段保留为 unavailable。
+七条件的完整原始文件位于 `experiments/experiment_manifest_20261204.json` 及其引用路径。当前 runner 为非流式接口，因此没有首 token 延迟和 token 吞吐字段。报告和 README 没有根据总延迟推断这些未测指标。
 
-![七条件记忆延迟](docs/images/fig2_memory_latency_recheck.png)
+### 运行画廊
 
-![跨轮事实命中和后端召回非零率](docs/images/fig3_cross_turn_recall_recheck.png)
+下面六张图来自 Godot 客户端的实际运行画面，依次覆盖中心中枢、四个街区和世界目录面板。它们用于说明视觉入口、角色职责、对话气泡和目录信息在客户端中已经连成一条可操作路径。
 
-## 小镇视觉与证据
+![晨曦镇中央中枢与四街区导航总览](docs/images/final_game_screenshots/01_town_overview.png)
 
-![赛博小镇中心主图](docs/images/center_main_town_overview.png)
+![关系广场中的李四 NPC 对话界面](docs/images/final_game_screenshots/02_relations_square_dialogue.png)
 
-![四个可行走街区](docs/images/fig7_four_districts.png)
+![记忆档案馆中的王五场景](docs/images/final_game_screenshots/03_memory_archive.png)
 
-动作治理 A/B 实验记录 15 次动作提议，其中 13 次被规则拦截，2 次合法动作被采纳。可信记忆实验使用 0.50 阈值过滤低可信注入内容。图表由 `tools/make_figures_recheck.py` 读取 `experiments/experiment_manifest_20261204.json` 与原始 CSV/JSON 生成。
+![证据回放台中的赵六场景](docs/images/final_game_screenshots/04_evidence_replay.png)
 
-## 实验与证据文件
+![静默花园中的张三场景](docs/images/final_game_screenshots/05_silent_garden.png)
 
-- `experiments/experiment_manifest_20261204.json` 是当前七条件实验清单，记录每个条件的模型、硬件、CSV、summary 和 SHA-256。
-- `experiments/aup_qwen_formal_20261203_183304.csv`、raw JSON、summary JSON 和 `experiments/aup_qwen_20261203_artifacts/` 保存 AUP Qwen 归档与远端校验清单。
-- `experiments/figure_data_recheck_20261204.json` 是图 2—5 的机器可读数据清单。
-- `experiments/governance/recovery_consistency_after_memory_fix_final.json` 保存三端治理一致性回放结果。
-- `docs/PRACTICE_B_REPORT_V2.md` 是报告源稿，`docs/PRACTICE_B_REPORT_V2.pdf` 是可解析 PDF。
-- `docs/images/` 保存治理闭环、七条件图表、中心主图和四街区底图。
+![中央中枢的世界目录面板](docs/images/final_game_screenshots/06_world_catalog_panel.png)
 
-## AUP、H100 与本地部署索引
+动作治理 A/B 实验记录 15 次动作提议，其中 13 次被 `forbidden`、`unknown_action` 或 `precondition_failed` 拦截，2 次合法动作被采纳。可信记忆实验用 0.50 阈值过滤低可信注入内容。对应图表由 `tools/make_figures_recheck.py` 读取实验清单与原始 CSV/JSON 生成。
 
-AUP 新账号从零部署和停止流程见 `docs/AUP_NEW_ACCOUNT_RUNBOOK_20261203.md`，包括本地绝对模型路径、离线环境、MiniLM、隔离 Qdrant、矩阵启动、归档和停止。H100 连接说明见 `docs/H100_SSH_CONNECTION.md`，不包含私钥。项目级实验脚本 `tools/aup_session.sh` 提供 `check`、`start-model`、`run-local`、`run-deepseek`、`matrix-status` 和 `stop` 入口。
+## 已知问题
 
-H100 结果只使用 `/data/czy/cybertown-eval/h100_exp_20261202` 内的独立实验目录。AUP 结果只引用归档 CSV、raw JSON、summary JSON 和 sha256 清单。模型权重、API 密钥、SSH 私钥、个人对话日志和运行时缓存不进入仓库。
+- 当前矩阵 runner 使用非流式接口，未记录首 token 延迟、token 吞吐和 NPC 文字质量盲评。
+- 外部独立用户的标准化复现记录尚未形成，因此 README 和报告只报告本项目自己的测试、日志和截图证据。
+- Qdrant 或 embedding 服务不可用时，长期记忆会降级为 `degraded`，这不等同于后端整体不可运行。
+- AUP 运行需要用户在浏览器会话中自行获取代理 Cookie。仓库和提交材料不保存 Cookie、API key、SSH 私钥、模型权重或个人对话日志。
+- 替换模型时需要保持 `model_profile`、`hardware_profile`、`policy_version`、`catalog_hash` 和 trace 事件结构，再运行治理回放和固定矩阵。
 
-## 复用说明
+## 复现与交付索引
 
-系统级复用需要 Python 依赖、Godot 4.5.2、可选 Ollama、可选 Qdrant 1.20.0 和一个 OpenAI 兼容模型端点。DeepSeek API 运行时只从项目级环境变量读取密钥，不在 README、日志或提交材料中显示。替换模型时保持 `model_profile`、`hardware_profile`、`policy_version`、`catalog_hash` 和 trace 事件结构，随后运行治理回放与固定矩阵。
+- 报告源稿：`docs/PRACTICE_B_REPORT_V2.md`
+- 可编辑报告：`docs/PRACTICE_B_REPORT_V2.docx`
+- 可解析 PDF：`docs/PRACTICE_B_REPORT_V2.pdf`
+- AUP 新账号部署手册：`docs/AUP_NEW_ACCOUNT_RUNBOOK_20261203.md`
+- H100 连接说明：`docs/H100_SSH_CONNECTION.md`
+- AUP 会话入口：`tools/aup_session.sh`
+- 图表数据清单：`experiments/figure_data_recheck_20261204.json`
+- 三端治理回放：`experiments/governance/recovery_consistency_after_memory_fix_final.json`
 
-## 许可证与来源
-
-项目代码采用 MIT License。小镇基础场景和 HelloAgents 接入方式参考 Datawhale HelloAgents 第十五章，相关来源在报告参考文献和 `docs/` 中保留。第三方像素素材、模型和字体按各自许可证使用。请勿提交 `.env`、API Key、SSH 私钥、`memory_data/`、`qdrant_data/` 或个人对话日志。
+项目采用 MIT License。小镇基础场景和 HelloAgents 接入方式参考 Datawhale HelloAgents 第十五章，报告参考文献和 `references/papers/` 保留了相关来源。请勿提交 `.env`、API key、SSH 私钥、`memory_data/`、`qdrant_data/` 或个人对话日志。

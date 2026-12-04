@@ -41,6 +41,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -51,6 +52,15 @@ TIMEOUT = int(os.getenv("LOCAL_PROXY_TIMEOUT", "300"))
 
 # 默认值指向作者用的 AUP 路径，换成你自己的即可（或用 AUP_PROXY_TARGET 覆盖）
 DEFAULT_TARGET = "https://tpe.aupcloud.io/user/bjut_teach_068/proxy/8000"
+
+
+def _cookie_value(name: str) -> str:
+    """Return one cookie value without logging the session credentials."""
+    for item in COOKIE.split(";"):
+        key, separator, value = item.strip().partition("=")
+        if separator and key == name:
+            return urllib.parse.unquote(value.strip())
+    return ""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -72,6 +82,19 @@ class Handler(BaseHTTPRequestHandler):
         req.add_header("Cookie", COOKIE)
         req.add_header("Accept", "application/json")
         req.add_header("User-Agent", "cybertown-local-proxy/1.0")
+
+        # JupyterHub/Jupyter Server may require the XSRF token for POSTs.
+        # The browser sends the token both as a cookie and as a request header.
+        # Godot cannot provide that header, so recover it from the local Cookie
+        # value without ever printing the credential.
+        xsrf = _cookie_value("_xsrf")
+        if xsrf:
+            req.add_header("X-XSRFToken", xsrf)
+            req.add_header("X-XSRF-Token", xsrf)
+
+        target_parts = urllib.parse.urlsplit(TARGET)
+        if target_parts.scheme and target_parts.netloc:
+            req.add_header("Origin", f"{target_parts.scheme}://{target_parts.netloc}")
 
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:

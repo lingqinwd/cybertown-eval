@@ -113,11 +113,22 @@ def add_inline(paragraph, text: str, size=10.5):
 
 
 def style_document(doc: Document) -> None:
-    section = doc.sections[0]
-    section.top_margin = Inches(0.98)
-    section.bottom_margin = Inches(0.79)
-    section.left_margin = Inches(1.10)
-    section.right_margin = Inches(1.10)
+    for index, section in enumerate(doc.sections):
+        section.top_margin = Inches(0.98)
+        section.bottom_margin = Inches(0.79)
+        section.left_margin = Inches(1.10)
+        section.right_margin = Inches(1.10)
+        section.footer.is_linked_to_previous = False
+        if index == 0:
+            section.footer.paragraphs[0].text = ""
+        else:
+            add_page_number_footer(section)
+            sect_pr = section._sectPr
+            pg_num_type = sect_pr.find(qn("w:pgNumType"))
+            if pg_num_type is None:
+                pg_num_type = OxmlElement("w:pgNumType")
+                sect_pr.append(pg_num_type)
+            pg_num_type.set(qn("w:start"), "1")
     normal = doc.styles["Normal"]
     normal.font.name = EN_FONT
     normal._element.rPr.rFonts.set(qn("w:eastAsia"), BODY_CN)
@@ -134,7 +145,6 @@ def style_document(doc: Document) -> None:
         style.paragraph_format.space_before = Pt(14 if level == 1 else 10)
         style.paragraph_format.space_after = Pt(6)
         style.paragraph_format.keep_with_next = True
-    add_page_number_footer(section)
 
 
 def add_page_number_footer(section) -> None:
@@ -175,11 +185,13 @@ def prepare_template() -> Document:
     replace_para_text(doc.paragraphs[2], "赛博小镇：多智能体叙事系统的可治理性设计", bold=False, size=16)
     replace_para_text(doc.paragraphs[4], "学号：S202688029", size=11)
     replace_para_text(doc.paragraphs[5], "姓名：陈志远", size=11)
-    replace_para_text(doc.paragraphs[8], "类型：工程实践 B（自命题型）", size=11)
-    replace_para_text(doc.paragraphs[9], "正文字数：约 8,500 字", size=11)
-    replace_para_text(doc.paragraphs[10], "开源档位：系统级候选", size=11)
+    replace_para_text(doc.paragraphs[6], "学院：计算机学院", size=11)
+    replace_para_text(doc.paragraphs[7], "专业：计算机科学与技术", size=11)
+    replace_para_text(doc.paragraphs[8], "类型：实践", size=11)
+    replace_para_text(doc.paragraphs[9], "正文字数：约 4,900 字", size=11)
+    replace_para_text(doc.paragraphs[10], "开源档位：系统级", size=11)
     replace_para_text(doc.paragraphs[11], "仓库链接：https://github.com/lingqinwd/cybertown-eval", size=10)
-    replace_para_text(doc.paragraphs[12], "提交日期：2026-12-04", size=11)
+    replace_para_text(doc.paragraphs[12], "提交日期：2026-12-05", size=11)
     replace_para_text(doc.paragraphs[19], "我走的是：☐ 报告轨　☑ 实践轨（只勾一个；六项按所选这一轨的满分填）", size=10.5)
 
     # Self-check table. Keep teacher evaluation blank.
@@ -198,6 +210,9 @@ def prepare_template() -> Document:
         score_table.cell(row, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
     replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：外部独立运行记录尚未形成标准化第三方复现证据", size=10.5)
     replace_para_text(doc.paragraphs[21], "自评总分：93", bold=True, size=11)
+    # The course template reserves the first two pages for the cover and
+    # self-check.  Body pagination starts at 1 in a new section.
+    doc.add_section(WD_SECTION.NEW_PAGE)
     return doc
 
 
@@ -314,6 +329,15 @@ def append_report_body(doc: Document) -> None:
             add_image(doc, stripped)
             i += 1
             continue
+        if stripped.startswith("作者签名："):
+            p = doc.add_paragraph()
+            set_paragraph_spacing(p, after=8, line=1.2, first_indent=0)
+            add_inline(p, "作者签名：", size=11)
+            if SIGNATURE_IMAGE.exists():
+                p.add_run().add_picture(str(SIGNATURE_IMAGE), width=Inches(1.45))
+            add_inline(p, "　日期：2026-12-05", size=11)
+            i += 1
+            continue
         if stripped.startswith("|"):
             rows, i = parse_table(lines, i)
             add_table(doc, rows)
@@ -400,7 +424,7 @@ def build_statement() -> None:
         p.add_run().add_picture(str(SIGNATURE_IMAGE), width=Inches(1.7))
     else:
         add_inline(p, "作者签名：____________________________（待本人手写签名）", size=11)
-    for text in ("日期：2026-12-04",):
+    for text in ("日期：2026-12-05",):
         p = doc.add_paragraph()
         set_paragraph_spacing(p, after=8, line=1.2, first_indent=0)
         add_inline(p, text, size=11)
