@@ -1,0 +1,10 @@
+log_level: INFO
+storage:
+  storage_path: "/data/czy/cybertown-eval/h100_exp_20261202/qdrant_storage"
+  snapshots_path: "/data/czy/cybertown-eval/h100_exp_20261202/qdrant_storage/snapshots"
+  on_disk_payload: true
+service:
+  host: 127.0.0.1
+  http_port: 26333
+  grpc_port: 26334
+telemetry_disabled: true

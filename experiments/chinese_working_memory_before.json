@@ -1,0 +1,9 @@
+{
+  "query_chinese": "你还记得我的名字，以及我正在做什么项目吗？",
+  "query_english": "What is my name and project?",
+  "same_user_chinese": [],
+  "other_user_chinese": [],
+  "same_user_english": [
+    "en-player"
+  ]
+}

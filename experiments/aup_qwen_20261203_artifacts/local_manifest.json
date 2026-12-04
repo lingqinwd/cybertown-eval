@@ -1,0 +1,21 @@
+{
+  "schema": "cybertown-aup-artifact-local-manifest/v1",
+  "copied_at": "2026-12-04T04:00:00+08:00",
+  "remote_root": "/home/jovyan/cybertown-eval-aup",
+  "source_archive": "E:/graduate_student/AI/aup_qwen_formal_20261203_183304_artifacts.tar.gz",
+  "files": {
+    "aup_qwen_formal_20261203_183304.csv": "e45bdf9c08aed3ba79a0214ddbf891303cf4e59aff3587831e00bd610d24442a",
+    "aup_qwen_formal_20261203_183304_raw.json": "f54d012a53e6c7399bf49b02a312298f22637442d92380bf775ceb5c096fd923",
+    "aup_qwen_formal_20261203_183304_summary.json": "6bf1c01779a67d1b439ed246a37f946b9f36cf3ae4505000aae8834e6c805de8",
+    "aup_qwen_formal_20261203_183304.sha256": "336315ddbdfaa63a63576f1685815ad64f774797fd595c30cc9898aaa65f11cc"
+  },
+  "csv_rows": 144,
+  "formal_rows_per_memory_mode": 60,
+  "warmup_rows_per_memory_mode": 12,
+  "request_failures": 0,
+  "duplicate_keys": 0,
+  "notes": [
+    "Remote sha256 entries in aup_qwen_formal_20261203_183304.sha256 were checked against the copied CSV/raw/summary bytes.",
+    "Logs contain no credentials; blank EMBED_API_KEY is preserved only as a configuration field."
+  ]
+}

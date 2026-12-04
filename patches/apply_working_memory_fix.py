@@ -1,36 +1,13 @@
 #!/usr/bin/env python3
-"""修复 hello-agents 工作记忆在中文场景下检索失效的问题。
+"""Patch hello-agents working-memory retrieval for no-space Chinese text.
 
-问题
-----
-`hello_agents/memory/types/working.py` 的 `WorkingMemory.retrieve()` 用 sklearn
-TF-IDF 计算相关度，默认分词正则 `(?u)\\b\\w\\w+\\b` 依赖空格与词边界。中文整句会被
-标点切成几个大块，查询与记忆之间没有任何公共 token：
-
-    查询「你还记得我的名字，以及我正在做什么项目吗？」
-      -> {"你还记得我的名字", "以及我正在做什么项目吗"}
-    记忆「玩家说：你好，我叫小林，我正在做一个赛博小镇课程项目…」
-      -> {"玩家说", "你好", "我叫小林", "我正在做一个赛博小镇课程项目"}
-
-两组交集为空 -> cosine 与关键词分数均为 0 -> 被 `if final_score > 0` 全部丢弃
--> `retrieve()` 恒返回 []，表现为「记忆组退化成了无记忆组」，而日志里
-「💾 对话已保存到…」是正常的，极易误判为「记忆没生效」。
-
-修复
-----
-在所有分数都为 0 时退化为「按时间倒序返回最近 limit 条」——这正是工作记忆应有的
-语义（最近 N 条上下文），而不是让检索结果为空。
-
-影响范围
---------
-仅影响 MEMORY_MODE=on。无记忆模式下根本不创建 MemoryManager，因此基线数据在打补丁
-前后完全等价，不需要重跑。
-
-用法
-----
-    python3 patches/apply_working_memory_fix.py            # 应用
-    python3 patches/apply_working_memory_fix.py --revert   # 还原（需有 .bak）
-    python3 patches/apply_working_memory_fix.py --check    # 只检查状态
+The upstream ``WorkingMemory`` implementation uses sklearn's default
+word-level tokenizer. For Chinese sentences with no spaces, a query and a
+stored dialogue often have no identical word token, so both TF-IDF and the
+keyword fallback score zero. This patch adds a dependency-free hybrid
+tokenizer: English/number tokens keep the upstream two-character word
+behaviour, while contiguous CJK runs contribute overlapping character
+bigrams. The existing ``user_id`` filter remains untouched.
 """
 
 from __future__ import annotations
@@ -38,18 +15,42 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import pathlib
+import re
 import shutil
 import sys
 
-MARKER = "退化为按时间倒序返回最近记忆"
-ANCHOR = "scored_memories.sort(key=lambda x: x[0], reverse=True)"
 
-SNIPPET = (
-    "{ind}# 中文无空格场景下 TF-IDF/关键词可能全为 0,退化为按时间倒序返回最近记忆\n"
-    "{ind}if not scored_memories:\n"
-    "{ind}    recent = sorted(filtered_memories, key=lambda m: m.timestamp, reverse=True)\n"
-    "{ind}    return recent[:limit]\n"
-)
+MARKER = "_cybertown_memory_tokens_v1"
+LEGACY_MARKER = "退化为按时间倒序返回最近记忆"
+IMPORT_ANCHOR = "import heapq\n"
+VECTOR_ANCHOR = "vectorizer = TfidfVectorizer(stop_words=None, lowercase=True)"
+
+HELPER = '''
+# _cybertown_memory_tokens_v1: preserve English words and add CJK bigrams.
+_CJK_RUN = re.compile(r"[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]+")
+_NON_CJK_WORD = re.compile(r"(?u:\\b\\w\\w+\\b)")
+
+
+def _memory_tokens(text: str):
+    """Tokenize English as before and CJK runs as overlapping bigrams."""
+    tokens = []
+    source = text or ""
+    cursor = 0
+    for match in _CJK_RUN.finditer(source):
+        # Isolate non-CJK spans so an English word adjacent to Chinese still
+        # gets the same token as the upstream word-level analyzer.
+        prefix = source[cursor:match.start()]
+        tokens.extend(item.group(0).lower() for item in _NON_CJK_WORD.finditer(prefix))
+        token = match.group(0).lower()
+        if len(token) == 1:
+            tokens.append(token)
+        else:
+            tokens.extend(token[index:index + 2] for index in range(len(token) - 1))
+        cursor = match.end()
+    suffix = source[cursor:]
+    tokens.extend(item.group(0).lower() for item in _NON_CJK_WORD.finditer(suffix))
+    return tokens
+'''
 
 
 def locate_working_py() -> pathlib.Path:
@@ -60,6 +61,69 @@ def locate_working_py() -> pathlib.Path:
     if not path.is_file():
         sys.exit(f"找不到目标文件：{path}")
     return path
+
+
+def _remove_legacy_fallback(text: str) -> str:
+    """Remove the old zero-score recency fallback before applying v1."""
+    if LEGACY_MARKER not in text:
+        return text
+    pattern = re.compile(
+        r"\n[ \t]*# 中文无空格场景下 TF-IDF/关键词可能全为 0,退化为按时间倒序返回最近记忆\n"
+        r"[ \t]*if not scored_memories:\n"
+        r"[ \t]*recent = sorted\(filtered_memories, key=lambda m: m\.timestamp, reverse=True\)\n"
+        r"[ \t]*return recent\[:limit\]\n"
+    )
+    cleaned, count = pattern.subn("\n", text, count=1)
+    if count:
+        return cleaned
+    fallback = re.compile(
+        r"\n[ \t]*if not scored_memories:\n"
+        r"[ \t]*recent = sorted\(filtered_memories, key=lambda m: m\.timestamp, reverse=True\)\n"
+        r"[ \t]*return recent\[:limit\]\n"
+    )
+    return fallback.sub("\n", text, count=1)[0]
+
+
+def _apply(text: str) -> str:
+    if MARKER in text:
+        return text
+
+    text = _remove_legacy_fallback(text)
+    if IMPORT_ANCHOR not in text:
+        raise SystemExit("未找到 import heapq 锚点，hello-agents 版本可能已变化")
+    text = text.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + "import re\n" + HELPER, 1)
+
+    if VECTOR_ANCHOR not in text:
+        raise SystemExit("未找到 TF-IDF 初始化锚点，hello-agents 版本可能已变化")
+    text = text.replace(
+        VECTOR_ANCHOR,
+        "vectorizer = TfidfVectorizer(analyzer=_memory_tokens, lowercase=False)",
+        1,
+    )
+
+    start_anchor = "            if query_lower in content_lower:\n"
+    end_anchor = "\n\n            # "
+    start = text.find(start_anchor)
+    if start < 0:
+        raise SystemExit("未找到关键词匹配起点，hello-agents 版本可能已变化")
+    end = text.find(end_anchor, start)
+    if end < 0:
+        raise SystemExit("未找到关键词匹配终点，hello-agents 版本可能已变化")
+    keyword_block = '''            if query_lower in content_lower:
+                keyword_score = len(query_lower) / len(content_lower)
+            else:
+                # Keep the upstream split matcher for English-only text.
+                if _CJK_RUN.search(query_lower) or _CJK_RUN.search(content_lower):
+                    query_words = set(_memory_tokens(query_lower))
+                    content_words = set(_memory_tokens(content_lower))
+                else:
+                    query_words = set(query_lower.split())
+                    content_words = set(content_lower.split())
+                intersection = query_words.intersection(content_words)
+                if intersection:
+                    keyword_score = len(intersection) / len(query_words.union(content_words)) * 0.8'''
+    text = text[:start] + keyword_block + text[end:]
+    return text
 
 
 def main() -> int:
@@ -90,31 +154,22 @@ def main() -> int:
         print(f"已打过补丁，跳过: {path}")
         return 0
 
-    lines = text.splitlines(keepends=True)
-    index = None
-    for i, line in enumerate(lines):
-        if ANCHOR in line:
-            index = i
-            indent = line[: len(line) - len(line.lstrip())]
-            break
-    if index is None:
-        sys.exit(
-            f"未找到插入锚点，可能 hello-agents 版本已变化。\n"
-            f"请手工在 {path} 的 `scored_memories.sort(...)` 之前插入:\n"
-            f"{SNIPPET.format(ind='        ')}"
-        )
-
-    if not backup.is_file():
+    # Keep the first pristine package copy as the only rollback point. If a
+    # previous legacy patch already created .bak, restore that pristine copy
+    # before applying the new tokenizer.
+    if LEGACY_MARKER in text and backup.is_file():
+        shutil.copy2(backup, path)
+        text = path.read_text(encoding="utf-8")
+    elif not backup.is_file():
         shutil.copy2(path, backup)
         print(f"已备份原文件: {backup}")
 
-    lines.insert(index, SNIPPET.format(ind=indent))
-    path.write_text("".join(lines), encoding="utf-8")
+    patched_text = _apply(text)
+    path.write_text(patched_text, encoding="utf-8")
 
-    # 复核
     if MARKER not in path.read_text(encoding="utf-8"):
         sys.exit("写入后复核失败，请手工检查")
-    print(f"补丁已应用: {path}")
+    print(f"中文分词补丁已应用: {path}")
     print("提示：需要重启后端进程才会生效（记忆管理器在启动时初始化）。")
     return 0
 

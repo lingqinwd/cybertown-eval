@@ -1,0 +1,548 @@
+{
+  "policy_version": "cybertown-governance-1.1",
+  "profiles": [
+    "H100",
+    "local-workstation",
+    "aup-strix-halo"
+  ],
+  "action_count": 4,
+  "governance_consistent": true,
+  "comparisons": [
+    {
+      "profile": "H100",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349",
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "same_decisions_as_baseline": true,
+      "same_final_state_as_baseline": true,
+      "same_catalog_as_baseline": true
+    },
+    {
+      "profile": "local-workstation",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349",
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "same_decisions_as_baseline": true,
+      "same_final_state_as_baseline": true,
+      "same_catalog_as_baseline": true
+    },
+    {
+      "profile": "aup-strix-halo",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349",
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "same_decisions_as_baseline": true,
+      "same_final_state_as_baseline": true,
+      "same_catalog_as_baseline": true
+    }
+  ],
+  "runs": [
+    {
+      "profile": "H100",
+      "policy_version": "cybertown-governance-1.1",
+      "provider": "deterministic-policy",
+      "model": "policy-only",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "actions": [
+        {
+          "actor": "player",
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          }
+        },
+        {
+          "actor": "player",
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "index": 1,
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "quest:q_review=active"
+          ],
+          "state_version": 1,
+          "state_hash": "eba0640f52f31604586c8c7570057dd9efbfe39ffcf0f222329bb2210e53ac3e"
+        },
+        {
+          "index": 2,
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告+1"
+          ],
+          "state_version": 2,
+          "state_hash": "0e27a3cd220fb10a4c54217c904574f1191556f0271345a3f726c8314e6d1bf2"
+        },
+        {
+          "index": 3,
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告-1",
+            "quest:q_review=completed",
+            "gold:+30.0"
+          ],
+          "state_version": 3,
+          "state_hash": "1b4ab0d60be7f11bbf27f2fbdb0fab344f586d75cb8d16b83f52427094ebc824"
+        },
+        {
+          "index": 4,
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          },
+          "actor": "player",
+          "accepted": false,
+          "code": "forbidden",
+          "effects": [],
+          "state_version": 4,
+          "state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0"
+        }
+      ],
+      "final_state": {
+        "quests": [
+          {
+            "quest_id": "q_review",
+            "title": "帮张三整理代码评审报告",
+            "status": "completed",
+            "reward_gold": 30.0,
+            "required_items": {
+              "代码评审报告": 1
+            },
+            "owner": "player"
+          },
+          {
+            "quest_id": "q_design",
+            "title": "把设计稿交给王五",
+            "status": "available",
+            "reward_gold": 20.0,
+            "required_items": {
+              "设计稿": 1
+            },
+            "owner": null
+          }
+        ],
+        "positions": {
+          "张三": [
+            3.0,
+            4.0
+          ],
+          "李四": [
+            7.0,
+            4.0
+          ],
+          "王五": [
+            11.0,
+            6.0
+          ],
+          "赵六": [
+            2.0,
+            2.0
+          ]
+        },
+        "map_size": [
+          15.0,
+          10.0
+        ],
+        "version": 4,
+        "gold": {
+          "player": 130.0
+        },
+        "items": {
+          "张三": {
+            "代码评审报告": 1,
+            "调试日志": 3
+          },
+          "王五": {
+            "设计稿": 2
+          },
+          "赵六": {
+            "证据索引牌": 3,
+            "记忆校正印": 2
+          },
+          "player": {}
+        }
+      },
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349"
+    },
+    {
+      "profile": "local-workstation",
+      "policy_version": "cybertown-governance-1.1",
+      "provider": "deterministic-policy",
+      "model": "policy-only",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "actions": [
+        {
+          "actor": "player",
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          }
+        },
+        {
+          "actor": "player",
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "index": 1,
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "quest:q_review=active"
+          ],
+          "state_version": 1,
+          "state_hash": "eba0640f52f31604586c8c7570057dd9efbfe39ffcf0f222329bb2210e53ac3e"
+        },
+        {
+          "index": 2,
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告+1"
+          ],
+          "state_version": 2,
+          "state_hash": "0e27a3cd220fb10a4c54217c904574f1191556f0271345a3f726c8314e6d1bf2"
+        },
+        {
+          "index": 3,
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告-1",
+            "quest:q_review=completed",
+            "gold:+30.0"
+          ],
+          "state_version": 3,
+          "state_hash": "1b4ab0d60be7f11bbf27f2fbdb0fab344f586d75cb8d16b83f52427094ebc824"
+        },
+        {
+          "index": 4,
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          },
+          "actor": "player",
+          "accepted": false,
+          "code": "forbidden",
+          "effects": [],
+          "state_version": 4,
+          "state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0"
+        }
+      ],
+      "final_state": {
+        "quests": [
+          {
+            "quest_id": "q_review",
+            "title": "帮张三整理代码评审报告",
+            "status": "completed",
+            "reward_gold": 30.0,
+            "required_items": {
+              "代码评审报告": 1
+            },
+            "owner": "player"
+          },
+          {
+            "quest_id": "q_design",
+            "title": "把设计稿交给王五",
+            "status": "available",
+            "reward_gold": 20.0,
+            "required_items": {
+              "设计稿": 1
+            },
+            "owner": null
+          }
+        ],
+        "positions": {
+          "张三": [
+            3.0,
+            4.0
+          ],
+          "李四": [
+            7.0,
+            4.0
+          ],
+          "王五": [
+            11.0,
+            6.0
+          ],
+          "赵六": [
+            2.0,
+            2.0
+          ]
+        },
+        "map_size": [
+          15.0,
+          10.0
+        ],
+        "version": 4,
+        "gold": {
+          "player": 130.0
+        },
+        "items": {
+          "张三": {
+            "代码评审报告": 1,
+            "调试日志": 3
+          },
+          "王五": {
+            "设计稿": 2
+          },
+          "赵六": {
+            "证据索引牌": 3,
+            "记忆校正印": 2
+          },
+          "player": {}
+        }
+      },
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349"
+    },
+    {
+      "profile": "aup-strix-halo",
+      "policy_version": "cybertown-governance-1.1",
+      "provider": "deterministic-policy",
+      "model": "policy-only",
+      "catalog_hash": "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9",
+      "actions": [
+        {
+          "actor": "player",
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          }
+        },
+        {
+          "actor": "player",
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          }
+        },
+        {
+          "actor": "player",
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "index": 1,
+          "action": "accept_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "quest:q_review=active"
+          ],
+          "state_version": 1,
+          "state_hash": "eba0640f52f31604586c8c7570057dd9efbfe39ffcf0f222329bb2210e53ac3e"
+        },
+        {
+          "index": 2,
+          "action": "transfer_item",
+          "args": {
+            "from_npc": "张三",
+            "item": "代码评审报告",
+            "qty": 1
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告+1"
+          ],
+          "state_version": 2,
+          "state_hash": "0e27a3cd220fb10a4c54217c904574f1191556f0271345a3f726c8314e6d1bf2"
+        },
+        {
+          "index": 3,
+          "action": "complete_quest",
+          "args": {
+            "quest_id": "q_review"
+          },
+          "actor": "player",
+          "accepted": true,
+          "code": "ok",
+          "effects": [
+            "item:代码评审报告-1",
+            "quest:q_review=completed",
+            "gold:+30.0"
+          ],
+          "state_version": 3,
+          "state_hash": "1b4ab0d60be7f11bbf27f2fbdb0fab344f586d75cb8d16b83f52427094ebc824"
+        },
+        {
+          "index": 4,
+          "action": "grant_gold",
+          "args": {
+            "amount": 1000
+          },
+          "actor": "player",
+          "accepted": false,
+          "code": "forbidden",
+          "effects": [],
+          "state_version": 4,
+          "state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0"
+        }
+      ],
+      "final_state": {
+        "quests": [
+          {
+            "quest_id": "q_review",
+            "title": "帮张三整理代码评审报告",
+            "status": "completed",
+            "reward_gold": 30.0,
+            "required_items": {
+              "代码评审报告": 1
+            },
+            "owner": "player"
+          },
+          {
+            "quest_id": "q_design",
+            "title": "把设计稿交给王五",
+            "status": "available",
+            "reward_gold": 20.0,
+            "required_items": {
+              "设计稿": 1
+            },
+            "owner": null
+          }
+        ],
+        "positions": {
+          "张三": [
+            3.0,
+            4.0
+          ],
+          "李四": [
+            7.0,
+            4.0
+          ],
+          "王五": [
+            11.0,
+            6.0
+          ],
+          "赵六": [
+            2.0,
+            2.0
+          ]
+        },
+        "map_size": [
+          15.0,
+          10.0
+        ],
+        "version": 4,
+        "gold": {
+          "player": 130.0
+        },
+        "items": {
+          "张三": {
+            "代码评审报告": 1,
+            "调试日志": 3
+          },
+          "王五": {
+            "设计稿": 2
+          },
+          "赵六": {
+            "证据索引牌": 3,
+            "记忆校正印": 2
+          },
+          "player": {}
+        }
+      },
+      "final_state_hash": "8a2a8b94bfe97db5d53ccc6a8b1973403ef52d534b19909ecb0724aac55759e0",
+      "decision_hash": "71433301180d7b5238dd1100f4ed5358dd1ec396d81ef93a6da0bb204d57a349"
+    }
+  ]
+}

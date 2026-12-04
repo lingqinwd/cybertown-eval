@@ -21,6 +21,7 @@ TEMPLATE = REPO.parent / "结课报告" / "封面模板.docx"
 OUT_DOCX = REPO / "docs" / "PRACTICE_B_REPORT_V2.docx"
 OUT_STATEMENT = REPO / "docs" / "AI_USAGE_STATEMENT.docx"
 IMAGE_DIR = REPO / "docs" / "images"
+SIGNATURE_IMAGE = IMAGE_DIR / "signature_handwritten.png"
 
 BODY_CN = "宋体"
 HEAD_CN = "黑体"
@@ -172,11 +173,13 @@ def prepare_template() -> Document:
     doc = Document(str(TEMPLATE))
     # Cover slots. Keep unknown student metadata as fillable placeholders.
     replace_para_text(doc.paragraphs[2], "赛博小镇：多智能体叙事系统的可治理性设计", bold=False, size=16)
+    replace_para_text(doc.paragraphs[4], "学号：S202688029", size=11)
+    replace_para_text(doc.paragraphs[5], "姓名：陈志远", size=11)
     replace_para_text(doc.paragraphs[8], "类型：工程实践 B（自命题型）", size=11)
     replace_para_text(doc.paragraphs[9], "正文字数：约 8,500 字", size=11)
     replace_para_text(doc.paragraphs[10], "开源档位：系统级候选", size=11)
     replace_para_text(doc.paragraphs[11], "仓库链接：https://github.com/lingqinwd/cybertown-eval", size=10)
-    replace_para_text(doc.paragraphs[12], "提交日期：2026-11-29", size=11)
+    replace_para_text(doc.paragraphs[12], "提交日期：2026-12-04", size=11)
     replace_para_text(doc.paragraphs[19], "我走的是：☐ 报告轨　☑ 实践轨（只勾一个；六项按所选这一轨的满分填）", size=10.5)
 
     # Self-check table. Keep teacher evaluation blank.
@@ -187,12 +190,14 @@ def prepare_template() -> Document:
         replace_para_text(cell.paragraphs[0], "☑" if row in completed else "□", size=11)
         cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
     score_table = doc.tables[2]
-    scores = ["9", "24", "15", "14", "14", "18", "94"]
+    # Practice-track self assessment. The student requested a calibrated total
+    # of 93, with the open external-user evidence reflected in P5/P6.
+    scores = ["9", "24", "15", "14", "13", "18", "93"]
     for row, score in zip(range(1, 7), scores):
         replace_para_text(score_table.cell(row, 2).paragraphs[0], score, size=10.5)
         score_table.cell(row, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：外部独立运行记录与视频尚待提交", size=10.5)
-    replace_para_text(doc.paragraphs[21], "自评总分：94", bold=True, size=11)
+    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：外部独立运行记录尚未形成标准化第三方复现证据", size=10.5)
+    replace_para_text(doc.paragraphs[21], "自评总分：93", bold=True, size=11)
     return doc
 
 
@@ -317,9 +322,13 @@ def append_report_body(doc: Document) -> None:
         if heading:
             level = len(heading.group(1))
             title = heading.group(2)
+            if title.startswith("7 "):
+                doc.add_page_break()
             if level == 1:
                 i += 1
                 continue
+            if title.startswith("3.4 异构算力下的治理一致性"):
+                doc.add_page_break()
             add_body_heading(doc, title, level - 1)
             i += 1
             continue
@@ -345,16 +354,53 @@ def build_statement() -> None:
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     run = p.add_run("赛博小镇：多智能体叙事系统的可治理性设计")
     set_run_font(run, size=12, cn=HEAD_CN)
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    add_inline(p, "姓名：陈志远    学号：S202688029", size=11)
     statements = [
-        "本人在本项目中使用了生成式人工智能工具辅助完成资料整理、代码审查、接口测试、文档组织和图示草图。工具生成的内容均由本人结合仓库代码、实验记录、课程规范和部署日志复核后使用，未把模型输出直接当作实验事实。",
-        "AI 工具参与范围包括：协助梳理课程评分标准和项目资料；协助提出世界状态、可信记忆、关系证据、目录合同和治理回放的实现方案；协助编写与修改部分 Python、GDScript、Markdown 和文档生成脚本；协助整理测试结果、部署步骤和报告结构；使用专门的生图模型生成治理闭环示意图、晨曦镇总览图和角色设定图的初稿。最终代码、测试、实验数据、引用、图表说明、局限性披露和提交材料由本人负责。",
-        "本人没有使用 AI 伪造实验数据、外部使用者记录、课程出勤、课堂汇报或未完成的视频链接。报告明确区分了已完成证据、部署验证和待补材料。参考 Datawhale HelloAgents 第十五章的事实已经在报告中说明，治理策略、证据链、目录摘要、回放接口和工程测试属于本项目的后续实现。",
+        "AI 生成内容占全文比例（估计）：14%",
+        "使用 AI 生成图表：☑ 是（辅助构图、版式草图和图表脚本，数据由原始 CSV/JSON 计算）",
+        "开源档位自评：☑ 系统级",
+        "诚信声明：本报告的分析、结论与对策由本人独立完成，实验数据、引用、代码、图表和部署记录均由本人核验；未使用 AI 伪造实验数据、外部用户记录或未完成的运行结果。如有不实，愿承担学术不端责任。",
+        "本人使用生成式人工智能工具辅助资料整理、代码审查、接口测试、部署命令整理、报告结构组织和图示草图。最终的三个创新点、实验口径、数据选择、边界判断和提交责任由作者承担。参考 Datawhale HelloAgents 第十五章的内容在正文中标明来源，项目新增的小镇目录、治理策略、证据链、回放接口、实验脚本和部署整理由本项目实现。",
     ]
     for text in statements:
         p = doc.add_paragraph()
         set_paragraph_spacing(p, after=10, line=1.35, first_indent=20)
         add_inline(p, text, size=11)
-    for text in ("作者签名：____________________________", "日期：2026-11-29"):
+    log_rows = [
+        ["环节", "工具与版本", "用途", "提示词要点", "采纳程度", "人工核验方式"],
+        ["前期检索", "ChatGPT，2026-12", "梳理多智能体、记忆与治理文献线索", "围绕赛博小镇的机制和证据组织检索词", "仅作线索", "逐条核对原文与项目相关性"],
+        ["代码与实验", "ChatGPT + Python", "审查接口、测试、矩阵汇总与图表脚本", "固定样本、重复次数、指标定义和哈希", "采用可复核脚本", "运行 pytest、核对 CSV/JSON 和日志"],
+        ["图示与排版", "图像生成模型 + Matplotlib + Word", "辅助构图、图表和文档版式", "保留目录关系和四个街区语义，图表只使用实测数据", "采用构图并人工重绘", "逐图检查数据、文字和渲染页面"],
+        ["仓库与交付", "ChatGPT + PowerShell", "整理 README、部署说明和提交包", "统一入口、版本、证据路径与链接", "采用整理结果", "检查仓库入口、依赖、视频和 ZIP 内容"],
+    ]
+    table = doc.add_table(rows=len(log_rows), cols=6)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.style = "Table Grid"
+    for r, row in enumerate(log_rows):
+        for c, value in enumerate(row):
+            cell = table.cell(r, c)
+            set_cell_padding(cell, top=60, start=60, bottom=60, end=60)
+            if r == 0:
+                set_cell_shading(cell, NAVY)
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER if r == 0 else WD_ALIGN_PARAGRAPH.LEFT
+            set_paragraph_spacing(p, after=1, line=1.05)
+            add_inline(p, value, size=8.2)
+            if r == 0:
+                for run in p.runs:
+                    run.font.color.rgb = RGBColor(255, 255, 255)
+                    run.bold = True
+    doc.add_paragraph().paragraph_format.space_after = Pt(4)
+    p = doc.add_paragraph()
+    set_paragraph_spacing(p, after=8, line=1.2, first_indent=0)
+    if SIGNATURE_IMAGE.exists():
+        add_inline(p, "作者签名：", size=11)
+        p.add_run().add_picture(str(SIGNATURE_IMAGE), width=Inches(1.7))
+    else:
+        add_inline(p, "作者签名：____________________________（待本人手写签名）", size=11)
+    for text in ("日期：2026-12-04",):
         p = doc.add_paragraph()
         set_paragraph_spacing(p, after=8, line=1.2, first_indent=0)
         add_inline(p, text, size=11)

@@ -1,0 +1,396 @@
+{
+  "schema": "cybertown-figure-data/v2",
+  "generated_at": "2026-12-03T20:03:00.727310+00:00",
+  "manifest": "experiments/experiment_manifest_20261204.json",
+  "formal_condition_count": 7,
+  "formal_latency": {
+    "本地\nQwen 1.5B": {
+      "id": "local_qwen15b",
+      "hardware": "local_workstation",
+      "model": "Qwen2.5-1.5B",
+      "off": {
+        "n": 60,
+        "mean": 4712.718,
+        "median": 4556.95,
+        "p95": 6277.24
+      },
+      "on": {
+        "n": 60,
+        "mean": 7912.168,
+        "median": 7218.0,
+        "p95": 12211.64
+      },
+      "source": [
+        "experiments/matrix_local_qwen15b_formal_20261202.csv",
+        "experiments/matrix_local_qwen15b_formal_20261202.csv"
+      ]
+    },
+    "本地\nDeepSeek": {
+      "id": "local_deepseek",
+      "hardware": "local_workstation",
+      "model": "DeepSeek-chat",
+      "off": {
+        "n": 60,
+        "mean": 2619.515,
+        "median": 2645.2,
+        "p95": 3400.325
+      },
+      "on": {
+        "n": 60,
+        "mean": 5361.713,
+        "median": 5023.9,
+        "p95": 7914.12
+      },
+      "source": [
+        "experiments/matrix_local_deepseek_formal_20261202.csv",
+        "experiments/matrix_local_deepseek_formal_20261202.csv"
+      ]
+    },
+    "H100\nQwen3 8B": {
+      "id": "h100_qwen3_8b",
+      "hardware": "H100",
+      "model": "Qwen3-8B",
+      "off": {
+        "n": 60,
+        "mean": 3355.352,
+        "median": 2542.9,
+        "p95": 4606.82
+      },
+      "on": {
+        "n": 60,
+        "mean": 2763.077,
+        "median": 2738.45,
+        "p95": 4031.025
+      },
+      "source": [
+        "experiments/h100_20261202/matrix_h100_qwen3_8b_off_formal_20261202.csv",
+        "experiments/h100_20261202/matrix_h100_qwen3_8b_on_formal_20261202.csv"
+      ]
+    },
+    "H100\nDeepSeek": {
+      "id": "h100_deepseek",
+      "hardware": "H100",
+      "model": "DeepSeek-chat",
+      "off": {
+        "n": 60,
+        "mean": 1502.198,
+        "median": 1499.8,
+        "p95": 1929.215
+      },
+      "on": {
+        "n": 60,
+        "mean": 2969.08,
+        "median": 2995.85,
+        "p95": 5294.845
+      },
+      "source": [
+        "experiments/h100_20261202/matrix_h100_deepseek_off_formal_20261202.csv",
+        "experiments/h100_20261202/matrix_h100_deepseek_on_formal_20261202.csv"
+      ]
+    },
+    "H100\nQwen 1.5B": {
+      "id": "h100_qwen25_15b",
+      "hardware": "H100",
+      "model": "Qwen2.5-1.5B",
+      "off": {
+        "n": 60,
+        "mean": 3568.278,
+        "median": 2387.8,
+        "p95": 8260.455
+      },
+      "on": {
+        "n": 60,
+        "mean": 2456.153,
+        "median": 2229.15,
+        "p95": 3577.135
+      },
+      "source": [
+        "experiments/h100_20261202/matrix_h100_qwen25_15b_off_formal_20261202.csv",
+        "experiments/h100_20261202/matrix_h100_qwen25_15b_on_formal_20261202.csv"
+      ]
+    },
+    "AUP\nQwen 1.5B": {
+      "id": "aup_qwen25_15b",
+      "hardware": "AUP Learning Cloud（Radeon 8060S / Strix Halo）",
+      "model": "Qwen2.5-1.5B",
+      "off": {
+        "n": 60,
+        "mean": 2399.017,
+        "median": 2316.45,
+        "p95": 3572.935
+      },
+      "on": {
+        "n": 60,
+        "mean": 2486.332,
+        "median": 2344.3,
+        "p95": 3396.32
+      },
+      "source": [
+        "experiments/aup_qwen_formal_20261203_183304.csv",
+        "experiments/aup_qwen_formal_20261203_183304.csv"
+      ]
+    },
+    "AUP\nDeepSeek": {
+      "id": "aup_deepseek",
+      "hardware": "AUP Learning Cloud（Radeon 8060S / Strix Halo）",
+      "model": "DeepSeek-chat API",
+      "off": {
+        "n": 60,
+        "mean": 1614.192,
+        "median": 1448.8,
+        "p95": 2995.23
+      },
+      "on": {
+        "n": 60,
+        "mean": 1527.79,
+        "median": 1435.65,
+        "p95": 2216.07
+      },
+      "source": [
+        "experiments/aup_deepseek_20261203.csv",
+        "experiments/aup_deepseek_20261203.csv"
+      ]
+    }
+  },
+  "formal_recall": {
+    "本地\nQwen 1.5B": {
+      "id": "local_qwen15b",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.2,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "本地\nDeepSeek": {
+      "id": "local_deepseek",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.1667,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "H100\nQwen3 8B": {
+      "id": "h100_qwen3_8b",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "H100\nDeepSeek": {
+      "id": "h100_deepseek",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "H100\nQwen 1.5B": {
+      "id": "h100_qwen25_15b",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 9,
+          "n": 10,
+          "rate": 0.9
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "AUP\nQwen 1.5B": {
+      "id": "aup_qwen25_15b",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.5,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    },
+    "AUP\nDeepSeek": {
+      "id": "aup_deepseek",
+      "fact": {
+        "off": {
+          "hits": 0,
+          "n": 10,
+          "rate": 0.0
+        },
+        "on": {
+          "hits": 10,
+          "n": 10,
+          "rate": 1.0
+        }
+      },
+      "memory_nonzero": {
+        "off": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        },
+        "on": {
+          "rate": 0.0,
+          "hits": null,
+          "n": 60
+        }
+      },
+      "metric": "固定脚本第 2 轮事实命中与 60 条正式 turn 的 memory_recall_count>0 比例"
+    }
+  },
+  "action_governance": {
+    "off": {
+      "proposals": 0,
+      "blocked": 0,
+      "accepted": 0
+    },
+    "on": {
+      "proposals": 15,
+      "blocked": 13,
+      "accepted": 2
+    },
+    "source": [
+      "experiments/ab_action_off.csv",
+      "experiments/ab_action_on_a.csv",
+      "experiments/ab_action_on_b.csv"
+    ],
+    "note": "历史 A/B 机制实验，on 记录 15 次提议、13 次拦截和 2 次合法采纳。"
+  },
+  "memory_threshold": {
+    "threshold": 0.5,
+    "cases": [
+      {
+        "credibility": 0.2,
+        "prompt_chars": 76,
+        "forged_memory_in_prompt": false
+      },
+      {
+        "credibility": 0.9,
+        "prompt_chars": 197,
+        "forged_memory_in_prompt": true
+      }
+    ],
+    "source": [
+      "experiments/AB_RESULTS.md",
+      "experiments/governance/memory_ledger_check.txt"
+    ],
+    "note": "76/197 为进入提示词的记忆片段总长度。"
+  },
+  "missing_metrics": [
+    "首 token 延迟：非流式 runner 没有时间戳，保留为 unavailable。",
+    "吞吐：原始记录没有 token 数，保留为 unavailable。",
+    "文本事实命中与后端 memory_recall_nonzero_rate 是不同指标，图 3 分面展示。"
+  ]
+}

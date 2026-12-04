@@ -1,0 +1,17 @@
+{
+  "probe": "working_memory_chinese_tfidf",
+  "python": "3.11.7",
+  "working_memory_module": "E:\\graduate_student\\AI\\cybertown-eval\\.venv\\Lib\\site-packages\\hello_agents\\memory\\types\\working.py",
+  "patch_marker_present": true,
+  "query_chinese": "你还记得我的名字，以及我正在做什么项目吗？",
+  "query_english": "What is my name and project?",
+  "same_user_chinese": [
+    "cn-player"
+  ],
+  "other_user_chinese": [
+    "other-player"
+  ],
+  "same_user_english": [
+    "en-player"
+  ]
+}

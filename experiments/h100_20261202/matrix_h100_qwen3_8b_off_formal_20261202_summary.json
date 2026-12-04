@@ -1,0 +1,77 @@
+{
+  "schema": "cybertown-aup-formal-summary/v1",
+  "source_csv": "experiments/matrix_h100_qwen3_8b_off_formal_20261202.csv",
+  "warmup_repeats": [
+    1,
+    2
+  ],
+  "formal_repeat_count_requested": 10,
+  "formal_repeats_observed": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "total_rows": 72,
+  "modes": {
+    "off": {
+      "memory_mode": "off",
+      "formal_repeats": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "formal_turn_rows": 60,
+      "successful_turn_rows": 60,
+      "error_count": 0,
+      "error_rate": 0.0,
+      "total_latency_ms": {
+        "n": 60,
+        "mean": 3355.352,
+        "median": 2542.9,
+        "p95": 4606.82
+      },
+      "server_latency_ms": {
+        "n": 60,
+        "mean": 3303.727,
+        "median": 2541.45,
+        "p95": 4293.34
+      },
+      "memory_recall_count_sum": 0,
+      "memory_recall_nonzero_rate": 0.0,
+      "turn2_fact_recall": {
+        "hits": 0,
+        "n": 10,
+        "rate": 0.0
+      },
+      "prompt_chars": {
+        "n": 60,
+        "mean": 83.833,
+        "median": 83.0,
+        "p95": 102.0
+      },
+      "reply_chars": {
+        "n": 60,
+        "mean": 41.767,
+        "median": 41.0,
+        "p95": 56.05
+      },
+      "first_token_latency_ms": null,
+      "throughput_tokens_per_s": null,
+      "unavailable_reason": "The non-streaming /chat runner records total latency but no first-token timestamp or token count."
+    }
+  }
+}

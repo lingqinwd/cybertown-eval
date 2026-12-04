@@ -1,0 +1,656 @@
+{
+  "schema": "cybertown-experiment-manifest/v2",
+  "generated_at": "2026-12-04T04:05:00+08:00",
+  "protocol": {
+    "warmup_repeats": [
+      1,
+      2
+    ],
+    "formal_repeats": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "formal_repeat_count": 10,
+    "turns_per_repeat": 6,
+    "first_token_latency": "unavailable_non_streaming_runner",
+    "throughput_tokens_per_s": "unavailable_no_token_count",
+    "condition_count": 7,
+    "comparison_scope": "local workstation, H100, AUP Learning Cloud; Qwen2.5-1.5B, Qwen3-8B and DeepSeek API"
+  },
+  "conditions": [
+    {
+      "id": "local_qwen15b",
+      "hardware": "local_workstation",
+      "model": "Qwen2.5-1.5B",
+      "conditions": {
+        "off": {
+          "summary": "experiments/matrix_local_qwen15b_formal_20261202_summary.json",
+          "csv": "experiments/matrix_local_qwen15b_formal_20261202.csv",
+          "csv_sha256": "a0c43e0b848bd61f88367b5fee3f9b69a49cf6f26c460c84556de0e28fc761cf",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 4712.718,
+              "median": 4556.95,
+              "p95": 6277.24
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 4700.432,
+              "median": 4533.685,
+              "p95": 6273.672
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/matrix_local_qwen15b_formal_20261202_summary.json",
+          "csv": "experiments/matrix_local_qwen15b_formal_20261202.csv",
+          "csv_sha256": "a0c43e0b848bd61f88367b5fee3f9b69a49cf6f26c460c84556de0e28fc761cf",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 7912.168,
+              "median": 7218.0,
+              "p95": 12211.64
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 7228.784,
+              "median": 7106.69,
+              "p95": 9255.244
+            },
+            "memory_recall_nonzero_rate": 0.2,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "local_deepseek",
+      "hardware": "local_workstation",
+      "model": "DeepSeek-chat",
+      "conditions": {
+        "off": {
+          "summary": "experiments/matrix_local_deepseek_formal_20261202_summary.json",
+          "csv": "experiments/matrix_local_deepseek_formal_20261202.csv",
+          "csv_sha256": "1b2a26343c6bea240e3e7abd99cd4ef761f79faeeb1ea4e5221212340325bf8f",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 2619.515,
+              "median": 2645.2,
+              "p95": 3400.325
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2607.652,
+              "median": 2631.745,
+              "p95": 3381.808
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/matrix_local_deepseek_formal_20261202_summary.json",
+          "csv": "experiments/matrix_local_deepseek_formal_20261202.csv",
+          "csv_sha256": "1b2a26343c6bea240e3e7abd99cd4ef761f79faeeb1ea4e5221212340325bf8f",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 5361.713,
+              "median": 5023.9,
+              "p95": 7914.12
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 5311.892,
+              "median": 4964.3,
+              "p95": 7909.7
+            },
+            "memory_recall_nonzero_rate": 0.1667,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "h100_qwen3_8b",
+      "hardware": "H100",
+      "model": "Qwen3-8B",
+      "conditions": {
+        "off": {
+          "summary": "experiments/h100_20261202/matrix_h100_qwen3_8b_off_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_qwen3_8b_off_formal_20261202.csv",
+          "csv_sha256": "4bc4d401dcc5440fd4353550b1fad4dd28d946c67f8abe7fb527338d3f18b92c",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 3355.352,
+              "median": 2542.9,
+              "p95": 4606.82
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 3303.727,
+              "median": 2541.45,
+              "p95": 4293.34
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/h100_20261202/matrix_h100_qwen3_8b_on_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_qwen3_8b_on_formal_20261202.csv",
+          "csv_sha256": "f83e45b100a5fef19a52a5cc2748a3dc9e10747346529f69372a41e31dee78d8",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 2763.077,
+              "median": 2738.45,
+              "p95": 4031.025
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2761.396,
+              "median": 2736.89,
+              "p95": 4029.312
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "h100_deepseek",
+      "hardware": "H100",
+      "model": "DeepSeek-chat",
+      "conditions": {
+        "off": {
+          "summary": "experiments/h100_20261202/matrix_h100_deepseek_off_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_deepseek_off_formal_20261202.csv",
+          "csv_sha256": "0c2289c41df2f23ce69294889e1bb028d917d879b9c65f81a5e2cc9255c2395e",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 1502.198,
+              "median": 1499.8,
+              "p95": 1929.215
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 1500.544,
+              "median": 1498.225,
+              "p95": 1927.013
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/h100_20261202/matrix_h100_deepseek_on_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_deepseek_on_formal_20261202.csv",
+          "csv_sha256": "f82eb34a4b60af53c74ed6cb25fb825edc7e5be3cea62562eb58d5f5bfcb14d1",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 2969.08,
+              "median": 2995.85,
+              "p95": 5294.845
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2967.425,
+              "median": 2994.425,
+              "p95": 5293.417
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "h100_qwen25_15b",
+      "hardware": "H100",
+      "model": "Qwen2.5-1.5B",
+      "conditions": {
+        "off": {
+          "summary": "experiments/h100_20261202/matrix_h100_qwen25_15b_off_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_qwen25_15b_off_formal_20261202.csv",
+          "csv_sha256": "42999a43843d6156f7e859719fa92f94a77b7c84d1698c0c8da880b7f3f41124",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "total_latency_ms": {
+              "n": 60,
+              "mean": 3568.278,
+              "median": 2387.8,
+              "p95": 8260.455
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 3566.756,
+              "median": 2386.645,
+              "p95": 8258.63
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/h100_20261202/matrix_h100_qwen25_15b_on_formal_20261202_summary.json",
+          "csv": "experiments/h100_20261202/matrix_h100_qwen25_15b_on_formal_20261202.csv",
+          "csv_sha256": "9232cc831998f018bb433c6fa4b851304f80fdfa235ed025242cf29bb442d9a1",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "total_latency_ms": {
+              "n": 60,
+              "mean": 2456.153,
+              "median": 2229.15,
+              "p95": 3577.135
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2454.429,
+              "median": 2227.18,
+              "p95": 3575.362
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 9,
+              "n": 10,
+              "rate": 0.9
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    },
+    {
+      "id": "aup_qwen25_15b",
+      "hardware": "AUP Learning Cloud（Radeon 8060S / Strix Halo）",
+      "model": "Qwen2.5-1.5B",
+      "conditions": {
+        "off": {
+          "summary": "experiments/aup_qwen_formal_20261203_183304_summary.json",
+          "csv": "experiments/aup_qwen_formal_20261203_183304.csv",
+          "csv_sha256": "e45bdf9c08aed3ba79a0214ddbf891303cf4e59aff3587831e00bd610d24442a",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 2399.017,
+              "median": 2316.45,
+              "p95": 3572.935
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2396.78,
+              "median": 2314.385,
+              "p95": 3570.93
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/aup_qwen_formal_20261203_183304_summary.json",
+          "csv": "experiments/aup_qwen_formal_20261203_183304.csv",
+          "csv_sha256": "e45bdf9c08aed3ba79a0214ddbf891303cf4e59aff3587831e00bd610d24442a",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 2486.332,
+              "median": 2344.3,
+              "p95": 3396.32
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 2483.874,
+              "median": 2341.53,
+              "p95": 3394.03
+            },
+            "memory_recall_nonzero_rate": 0.5,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      },
+      "model_path": "/home/jovyan/models/Qwen2.5-1.5B-Instruct"
+    },
+    {
+      "id": "aup_deepseek",
+      "hardware": "AUP Learning Cloud（Radeon 8060S / Strix Halo）",
+      "model": "DeepSeek-chat API",
+      "conditions": {
+        "off": {
+          "summary": "experiments/aup_deepseek_20261203_summary.json",
+          "csv": "experiments/aup_deepseek_20261203.csv",
+          "csv_sha256": "2e929a53cd72b576536a65b27e16f57276aeadf1da3d5dde857c9b6a4d005772",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 1614.192,
+              "median": 1448.8,
+              "p95": 2995.23
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 1611.21,
+              "median": 1445.35,
+              "p95": 2992.508
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 0,
+              "n": 10,
+              "rate": 0.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        },
+        "on": {
+          "summary": "experiments/aup_deepseek_20261203_summary.json",
+          "csv": "experiments/aup_deepseek_20261203.csv",
+          "csv_sha256": "2e929a53cd72b576536a65b27e16f57276aeadf1da3d5dde857c9b6a4d005772",
+          "stats": {
+            "formal_turn_rows": 60,
+            "successful_turn_rows": 60,
+            "error_count": 0,
+            "error_rate": 0.0,
+            "latency_ms": {
+              "n": 60,
+              "mean": 1527.79,
+              "median": 1435.65,
+              "p95": 2216.07
+            },
+            "server_latency_ms": {
+              "n": 60,
+              "mean": 1524.886,
+              "median": 1432.775,
+              "p95": 2213.433
+            },
+            "memory_recall_nonzero_rate": 0.0,
+            "turn2_fact_recall": {
+              "hits": 10,
+              "n": 10,
+              "rate": 1.0
+            },
+            "first_token_latency_ms": null,
+            "throughput_tokens_per_s": null
+          }
+        }
+      }
+    }
+  ],
+  "trace_audit": {
+    "local": {
+      "local_ollama": {
+        "events": 576,
+        "traces": 144,
+        "events_per_trace": {
+          "4": 144
+        },
+        "kinds": {
+          "dialogue.received": 144,
+          "memory.retrieved": 144,
+          "model.proposed": 144,
+          "dialogue.committed": 144
+        },
+        "chain_links": 575,
+        "expected_chain_links": 575,
+        "catalog_hashes": [
+          "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9"
+        ],
+        "policy_versions": [
+          "cybertown-governance-1.1"
+        ]
+      },
+      "deepseek": {
+        "events": 576,
+        "traces": 144,
+        "events_per_trace": {
+          "4": 144
+        },
+        "kinds": {
+          "dialogue.received": 144,
+          "memory.retrieved": 144,
+          "model.proposed": 144,
+          "dialogue.committed": 144
+        },
+        "chain_links": 575,
+        "expected_chain_links": 575,
+        "catalog_hashes": [
+          "84c2ea094930380a096fcdb0dddbe486108db2284fb63e69993ed42ed9918ac9"
+        ],
+        "policy_versions": [
+          "cybertown-governance-1.1"
+        ]
+      }
+    },
+    "h100": {
+      "local_h100": {
+        "events": 576,
+        "traces": 144,
+        "events_per_trace": {
+          "4": 144
+        },
+        "kinds": {
+          "dialogue.received": 144,
+          "memory.retrieved": 144,
+          "model.proposed": 144,
+          "dialogue.committed": 144
+        },
+        "chain_links": 575,
+        "expected_chain_links": 575,
+        "catalog_hashes": [
+          "8774bb21ab75cb2939299f46182803610c718fa918798cd4f5e7599b91439637"
+        ],
+        "policy_versions": [
+          "cybertown-governance-1.1"
+        ]
+      },
+      "deepseek": {
+        "events": 576,
+        "traces": 144,
+        "events_per_trace": {
+          "4": 144
+        },
+        "kinds": {
+          "dialogue.received": 144,
+          "memory.retrieved": 144,
+          "model.proposed": 144,
+          "dialogue.committed": 144
+        },
+        "chain_links": 575,
+        "expected_chain_links": 575,
+        "catalog_hashes": [
+          "8774bb21ab75cb2939299f46182803610c718fa918798cd4f5e7599b91439637"
+        ],
+        "policy_versions": [
+          "cybertown-governance-1.1"
+        ]
+      },
+      "local_h100_1p5b": {
+        "events": 576,
+        "traces": 144,
+        "events_per_trace": {
+          "4": 144
+        },
+        "kinds": {
+          "dialogue.received": 144,
+          "memory.retrieved": 144,
+          "model.proposed": 144,
+          "dialogue.committed": 144
+        },
+        "chain_links": 575,
+        "expected_chain_links": 575,
+        "catalog_hashes": [
+          "8774bb21ab75cb2939299f46182803610c718fa918798cd4f5e7599b91439637"
+        ],
+        "policy_versions": [
+          "cybertown-governance-1.1"
+        ]
+      }
+    }
+  },
+  "tests": {
+    "local_pytest_passed": 158,
+    "h100_unittest_passed": 154
+  },
+  "h100_services": {
+    "model_endpoint": "http://127.0.0.1:28081/v1",
+    "model": "Qwen3-8B",
+    "qdrant": "http://127.0.0.1:26333",
+    "qwen25_15b_model_path": "/data/czy/cybertown-eval/h100_exp_20261202/qwen25_15b_model"
+  },
+  "evidence_audit": {
+    "condition_count": 7,
+    "condition_ids": [
+      "local_qwen15b",
+      "local_deepseek",
+      "h100_qwen3_8b",
+      "h100_deepseek",
+      "h100_qwen25_15b",
+      "aup_qwen25_15b",
+      "aup_deepseek"
+    ],
+    "formal_rows_per_condition": 120,
+    "total_formal_rows": 840,
+    "all_error_counts_zero": true,
+    "aup_qwen_artifact_manifest": "experiments/aup_qwen_20261203_artifacts/local_manifest.json",
+    "notes": [
+      "AUP Qwen outer archive and remote sha256 list are preserved under experiments/aup_qwen_20261203_artifacts/.",
+      "The two AUP conditions were run with the same 2 warmup + 10 formal repeats and 6 turns per repeat protocol.",
+      "first_token_latency_ms and throughput_tokens_per_s remain unavailable because the runner is non-streaming and records no token count."
+    ]
+  }
+}
