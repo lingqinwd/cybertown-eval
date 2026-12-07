@@ -502,7 +502,7 @@ def add_latency_table(doc: Document, rows: list[list[str]]) -> None:
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
-def add_usage_log_table(doc: Document, *, size: float = 8.2) -> None:
+def add_usage_log_table(doc: Document, *, size: float = 7.6) -> None:
     """Insert the shared AI-use log using the same structure everywhere."""
     table = doc.add_table(rows=len(AI_USAGE_LOG_ROWS), cols=len(AI_USAGE_LOG_ROWS[0]))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -510,7 +510,7 @@ def add_usage_log_table(doc: Document, *, size: float = 8.2) -> None:
     for r, row in enumerate(AI_USAGE_LOG_ROWS):
         for c, value in enumerate(row):
             cell = table.cell(r, c)
-            set_cell_padding(cell, top=60, start=60, bottom=60, end=60)
+            set_cell_padding(cell, top=34, start=52, bottom=34, end=52)
             if r == 0:
                 set_cell_shading(cell, "EAF1F7")
             p = cell.paragraphs[0]
@@ -604,7 +604,8 @@ def append_report_body(doc: Document) -> None:
             level = len(heading.group(1))
             title = heading.group(2)
             if title.startswith("7 "):
-                # 不强制分页：避免参考文献结束后留下整页空白
+                # 附录单独起页；附录内容另做压缩以保证只占一页
+                doc.add_page_break()
                 in_references = False
             elif title.startswith("6 "):
                 in_references = True
