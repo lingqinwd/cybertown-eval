@@ -64,6 +64,16 @@ def add_hyperlink(paragraph: object, label: str, target: str, *, size: float = 1
     paragraph._p.append(hyperlink)
 
 
+def resolve_target(target: str) -> str:
+    """锚点转 ASCII 书签；仓库内相对路径转 GitHub 地址；外链原样返回。"""
+    target = target.strip()
+    if target.startswith("#"):
+        return "#" + anchor_name(target[1:])
+    if re.match(r"^[a-z]+://", target) or target.startswith("mailto:"):
+        return target
+    return REPO_URL + target.lstrip("./")
+
+
 def add_markdown_text(paragraph: object, text: str, *, size: float = 10.5) -> None:
     """Render ordinary Markdown links as clickable Word runs."""
     cursor = 0
@@ -71,7 +81,7 @@ def add_markdown_text(paragraph: object, text: str, *, size: float = 10.5) -> No
         if match.start() > cursor:
             run = paragraph.add_run(text_value(text[cursor:match.start()]))
             set_font(run, size)
-        add_hyperlink(paragraph, match.group(1), match.group(2), size=size)
+        add_hyperlink(paragraph, match.group(1), resolve_target(match.group(2)), size=size)
         cursor = match.end()
     if cursor < len(text):
         run = paragraph.add_run(text_value(text[cursor:]))
@@ -107,6 +117,33 @@ def add_table(doc: Document, lines: list[str]) -> None:
             if r == 0:
                 run.font.color.rgb = RGBColor(255, 255, 255)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+def add_bookmark(paragraph: object, name: str, bid: int) -> None:
+    """给标题加书签，使导航栏里的 #锚点 链接在 docx 与 PDF 中都能跳转。"""
+    start = OxmlElement("w:bookmarkStart")
+    start.set(qn("w:id"), str(bid))
+    start.set(qn("w:name"), name)
+    end = OxmlElement("w:bookmarkEnd")
+    end.set(qn("w:id"), str(bid))
+    paragraph._p.insert(0, start)
+    paragraph._p.append(end)
+
+
+REPO_URL = "https://github.com/lingqinwd/cybertown-eval/blob/main/"
+ANCHORS: dict[str, str] = {}
+
+
+def anchor_name(text: str) -> str:
+    """把标题文字映射为稳定的 ASCII 书签名。"""
+    key = text.strip()
+    if key not in ANCHORS:
+        ANCHORS[key] = f"bm{len(ANCHORS) + 1}"
+    return ANCHORS[key]
+
+
+def bookmark_id(text: str) -> int:
+    return len(ANCHORS) + 1
 
 
 def main() -> None:
@@ -170,12 +207,14 @@ def main() -> None:
         if line.startswith("# "):
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            add_bookmark(p, anchor_name(text_value(line[2:]).strip()), bookmark_id(line))
             r = p.add_run(line[2:])
             set_font(r, 16, True)
             i += 1
             continue
         if line.startswith("## "):
             p = doc.add_paragraph()
+            add_bookmark(p, anchor_name(text_value(line[3:]).strip()), bookmark_id(line))
             r = p.add_run(line[3:])
             set_font(r, 13, True)
             p.paragraph_format.space_before = Pt(8)
@@ -184,6 +223,7 @@ def main() -> None:
             continue
         if line.startswith("### "):
             p = doc.add_paragraph()
+            add_bookmark(p, anchor_name(text_value(line[4:]).strip()), bookmark_id(line))
             r = p.add_run(line[4:])
             set_font(r, 11.5, True)
             p.paragraph_format.space_before = Pt(5)
