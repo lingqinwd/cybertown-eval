@@ -19,6 +19,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from PIL import Image
 
 REPO = Path(__file__).resolve().parents[1]
 EXPERIMENTS = REPO / "experiments"
@@ -47,15 +49,16 @@ def font_setup() -> None:
 
 
 font_setup()
-INK = "#172B4D"
-BLUE = "#2563EB"
-BLUE_LIGHT = "#93C5FD"
-MUTED = "#B8C2D0"
-GOOD = "#0F9D72"
-ORANGE = "#F59E0B"
-RED = "#DC5A5A"
-GRID = "#E2E8F0"
-PURPLE = "#7C5CFC"
+INK = "#1F2937"
+BLUE = "#4C78A8"
+BLUE_LIGHT = "#A9C4D8"
+MUTED = "#C8D3DE"
+GOOD = "#5A9C94"
+ORANGE = "#E3A15B"
+RED = "#C96B67"
+GRID = "#D7DEE7"
+PURPLE = "#8B73AD"
+PANEL = "#F5F8FB"
 
 plt.rcParams.update({
     "font.size": 11,
@@ -67,6 +70,57 @@ plt.rcParams.update({
     "figure.facecolor": "white",
     "axes.facecolor": "white",
 })
+
+
+def figure_0() -> None:
+    """Draw a compact governance architecture with the paper-like flow style."""
+    fig, ax = plt.subplots(figsize=(12.2, 6.0))
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    ax.set_facecolor("white")
+
+    boxes = [
+        (0.5, 3.85, 2.2, 1.15, "玩家输入", "对话、位置与操作", "#E9F1F7", BLUE),
+        (3.1, 3.85, 2.2, 1.15, "内容生成", "回复与候选动作", "#EEF4F7", BLUE),
+        (5.7, 3.85, 2.2, 1.15, "规则校验", "白名单、位置、前置条件", "#FFF3E4", ORANGE),
+        (8.3, 3.85, 2.2, 1.15, "状态更新", "金币、物品、任务与位置", "#EAF4F2", GOOD),
+        (3.1, 1.30, 2.2, 1.15, "记忆与关系", "召回、纠正和关系事件", "#F0ECF7", PURPLE),
+        (5.7, 1.30, 2.2, 1.15, "证据记录", "事件摘要与链式校验", "#F1F4F7", BLUE),
+        (8.3, 1.30, 2.2, 1.15, "治理回放", "跨环境比较规则结果", "#FFF3E4", ORANGE),
+    ]
+    for x, y, w, h, title, detail, face, edge in boxes:
+        patch = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.04,rounding_size=0.08",
+                               linewidth=1.25, edgecolor=edge, facecolor=face)
+        ax.add_patch(patch)
+        ax.text(x + w / 2, y + 0.72, title, ha="center", va="center",
+                fontsize=12, color=INK, fontweight="normal")
+        ax.text(x + w / 2, y + 0.34, detail, ha="center", va="center",
+                fontsize=8.7, color=INK)
+
+    arrows = [
+        ((2.7, 4.43), (3.0, 4.43)),
+        ((5.3, 4.43), (5.6, 4.43)),
+        ((7.9, 4.43), (8.2, 4.43)),
+        ((9.4, 3.80), (9.4, 2.62)),
+        ((8.2, 1.88), (7.9, 1.88)),
+        ((5.6, 1.88), (5.3, 1.88)),
+        ((4.2, 2.55), (4.2, 3.78)),
+        ((7.0, 2.55), (7.0, 3.78)),
+    ]
+    for start, end in arrows:
+        ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=14,
+                                     linewidth=1.5, color=BLUE))
+
+    # Section labels are explanatory text and remain black. The box outlines
+    # and fills carry the visual grouping, so colour is reserved for the
+    # architecture's semantic layers rather than for headings.
+    ax.text(1.25, 5.52, "输入层", ha="center", va="center", fontsize=10, color=INK)
+    ax.text(6.8, 5.52, "生成与裁决层", ha="center", va="center", fontsize=10, color=INK)
+    ax.text(6.8, 0.64, "证据与复现层", ha="center", va="center", fontsize=10, color=INK)
+    ax.text(9.4, 5.52, "同一规则，三种运行环境", ha="center", va="center", fontsize=9.5, color=INK)
+    fig.savefig(OUT / "fig0_governance_loop_generated.png", dpi=240, bbox_inches="tight", pad_inches=0.25, facecolor="white")
+    plt.close(fig)
 
 
 def read_csv(name: str) -> list[dict[str, str]]:
@@ -229,8 +283,15 @@ def save(fig: plt.Figure, name: str) -> None:
 
 def annotate_bar(ax, bar, text, *, color=INK, dy=0.02, fontsize=8.5) -> None:
     height = bar.get_height()
-    ax.text(bar.get_x() + bar.get_width() / 2, height + max(ax.get_ylim()[1] * dy, 0.02), text,
-            ha="center", va="bottom", fontsize=fontsize, color=color)
+    ax.text(
+        bar.get_x() + bar.get_width() / 2,
+        height + max(ax.get_ylim()[1] * dy, 0.02),
+        text,
+        ha="center",
+        va="bottom",
+        fontsize=fontsize,
+        color=color,
+    )
 
 
 def figure_2(data: dict[str, object]) -> None:
@@ -238,96 +299,192 @@ def figure_2(data: dict[str, object]) -> None:
     labels = [key for key, _ in entries]
     x = list(range(len(entries)))
     width = 0.34
-    fig, ax = plt.subplots(figsize=(13.2, 6.0))
-    for offset, mode, color, title in [(-width / 2, "off", MUTED, "记忆关"), (width / 2, "on", BLUE, "记忆开")]:
+    fig, ax = plt.subplots(figsize=(12.6, 5.5))
+    for offset, mode, color, title in [
+        (-width / 2, "off", BLUE_LIGHT, "记忆关"),
+        (width / 2, "on", BLUE, "记忆开"),
+    ]:
         heights = [(entry[mode]["mean"] or 0) / 1000 for _, entry in entries]
-        bars = ax.bar([v + offset for v in x], heights, width, color=color, label=title, zorder=3, edgecolor="white", linewidth=0.8)
+        bars = ax.bar(
+            [v + offset for v in x],
+            heights,
+            width,
+            color=color,
+            label=title,
+            zorder=3,
+            edgecolor="white",
+            linewidth=0.8,
+        )
         for bar, (_, entry) in zip(bars, entries):
             value = entry[mode]["mean"]
-            p95 = entry[mode]["p95"]
             if value is None:
-                bar.set_facecolor("white"); bar.set_edgecolor(MUTED); bar.set_hatch("//")
-                annotate_bar(ax, bar, "未采集", color=MUTED, dy=0.02)
+                bar.set_facecolor("white")
+                bar.set_edgecolor(MUTED)
+                bar.set_hatch("//")
+                annotate_bar(ax, bar, "未采集", color=INK, dy=0.02)
             else:
-                annotate_bar(ax, bar, f"{value/1000:.2f}", dy=0.018, fontsize=8.5)
-                ax.text(bar.get_x() + bar.get_width() / 2, (value / 1000) + 0.30,
-                        f"P95 {p95/1000:.1f}s", ha="center", va="bottom", fontsize=7.2, color="#607089")
+                annotate_bar(ax, bar, f"{value / 1000:.2f}", color=INK, dy=0.018, fontsize=8.5)
     ax.set_xticks(x, labels, fontsize=10.5)
-    ax.set_ylabel("总延迟均值（秒）")
-    ax.set_ylim(0, max((entry[mode]["p95"] or 0) / 1000 for _, entry in entries for mode in ("off", "on")) * 1.18)
-    ax.set_title("图 2  七条件正式矩阵的记忆开关延迟", fontsize=17, fontweight="bold", color=INK, pad=16)
-    ax.legend(frameon=False, loc="upper left", ncol=2)
-    ax.text(0.99, 0.99, "柱内为均值；柱上为 P95；每个条件正式 n=60/模式", transform=ax.transAxes,
-            ha="right", va="top", fontsize=9, color="#607089")
+    ax.set_ylabel("总延迟均值（秒）", color=INK)
+    ax.set_ylim(0, 10)
+    ax.legend(frameon=False, loc="upper left", ncol=2, handlelength=1.6)
     style(ax)
     save(fig, "fig2_memory_latency_recheck.png")
 
 
 def recall_panel(ax, entries, metric_key, title, ylabel, colors):
-    x = list(range(len(entries))); width = 0.34
-    for offset, mode, color, legend in [(-width / 2, "off", MUTED, "记忆关"), (width / 2, "on", colors[0], "记忆开")]:
-        values=[]; labels=[]
+    x = list(range(len(entries)))
+    width = 0.34
+    for offset, mode, color, legend in [
+        (-width / 2, "off", BLUE_LIGHT, "记忆关"),
+        (width / 2, "on", colors[0], "记忆开"),
+    ]:
+        values = []
+        labels = []
         for _, entry in entries:
-            metric=entry[metric_key][mode]
-            rate=metric.get("rate")
-            values.append((rate or 0)*100 if rate is not None else 0)
-            hits=metric.get("hits")
-            n=metric.get("n")
-            labels.append(f"{hits}/{n}" if hits is not None and n else f"{(rate or 0)*100:.0f}%")
-        bars=ax.bar([v+offset for v in x], values, width, color=color, label=legend, zorder=3, edgecolor="white", linewidth=0.8)
-        for bar, text in zip(bars,labels):
-            annotate_bar(ax,bar,text,dy=0.02,fontsize=8.2)
-    ax.set_xticks(x,[k for k,_ in entries],fontsize=9.5)
-    ax.set_ylim(0,110)
-    ax.set_ylabel(ylabel)
-    ax.set_title(title,fontsize=13,fontweight="bold",color=INK,pad=10)
+            metric = entry[metric_key][mode]
+            rate = metric.get("rate")
+            values.append((rate or 0) * 100 if rate is not None else 0)
+            hits = metric.get("hits")
+            n = metric.get("n")
+            labels.append(f"{hits}/{n}" if hits is not None and n else f"{(rate or 0) * 100:.0f}%")
+        bars = ax.bar(
+            [v + offset for v in x],
+            values,
+            width,
+            color=color,
+            label=legend,
+            zorder=3,
+            edgecolor="white",
+            linewidth=0.8,
+        )
+        for bar, text in zip(bars, labels):
+            annotate_bar(ax, bar, text, color=INK, dy=0.02, fontsize=8.2)
+    ax.set_xticks(x, [key for key, _ in entries], fontsize=9.5)
+    ax.set_ylim(0, 110)
+    ax.set_ylabel(ylabel, color=INK)
+    ax.set_title(title, fontsize=13, fontweight="bold", color=INK, pad=16)
     style(ax)
 
 
 def figure_3(data: dict[str, object]) -> None:
-    entries=list(data["formal_recall"].items())
-    fig,axes=plt.subplots(1,2,figsize=(15.3,5.8),sharey=True)
-    recall_panel(axes[0],entries,"fact","跨轮事实命中","第 2 轮命中率（%）",[GOOD])
-    recall_panel(axes[1],entries,"memory_nonzero","后端召回非零率","60 条正式 turn 中 memory_recall_count>0（%）",[PURPLE])
-    axes[0].legend(frameon=False,loc="upper left",ncol=2)
-    axes[1].text(0.99,0.99,"两分面使用不同分母，不能互换解释",transform=axes[1].transAxes,ha="right",va="top",fontsize=9,color="#607089")
-    fig.suptitle("图 3  七条件的跨轮事实命中与后端召回非零率",fontsize=17,fontweight="bold",color=INK,y=1.02)
-    fig.tight_layout()
-    save(fig,"fig3_cross_turn_recall_recheck.png")
+    entries = list(data["formal_recall"].items())
+    fig, axes = plt.subplots(1, 2, figsize=(15.0, 5.4), sharey=True)
+    recall_panel(axes[0], entries, "fact", "跨轮事实命中", "命中率（%）", [GOOD])
+    recall_panel(axes[1], entries, "memory_nonzero", "后端召回非零率", "非零率（%）", [PURPLE])
+    # Keep a single legend above both facets so it cannot collide with the
+    # left facet title. The two panels use identical scales and labels.
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, frameon=False, loc="upper center", ncol=2,
+               bbox_to_anchor=(0.5, 0.99), fontsize=11)
+    fig.subplots_adjust(top=0.80, bottom=0.22, left=0.07, right=0.99, wspace=0.18)
+    save(fig, "fig3_cross_turn_recall_recheck.png")
 
 
 def figure_4(data: dict[str, object]) -> None:
-    off=data["action_governance"]["off"]; on=data["action_governance"]["on"]
-    cats=["提议总数","规则拦截","合法采纳"]; x=list(range(len(cats))); width=0.34
-    fig,ax=plt.subplots(figsize=(9.8,5.1))
-    b1=ax.bar([v-width/2 for v in x],[off["proposals"],off["blocked"],off["accepted"]],width,color=MUTED,label="动作提议关",zorder=3)
-    b2=ax.bar([v+width/2 for v in x],[on["proposals"],on["blocked"],on["accepted"]],width,color=[BLUE,RED,GOOD],label="动作提议开",zorder=3)
-    for b in list(b1)+list(b2): annotate_bar(ax,b,f"{b.get_height():.0f}",dy=0.03,fontsize=10)
-    ax.set_xticks(x,cats); ax.set_ylabel("次数（历史 A/B 原始 CSV）"); ax.set_ylim(0,max(on["proposals"],off["proposals"])+5)
-    ax.set_title("图 4  合法动作、越权动作与拦截结果",fontsize=17,fontweight="bold",color=INK,pad=14)
-    ax.legend(frameon=False,loc="upper left"); ax.text(0.99,0.99,"on：15 次提议 / 13 次拦截 / 2 次采纳",transform=ax.transAxes,ha="right",va="top",fontsize=9,color="#607089")
-    style(ax); save(fig,"fig4_action_governance_recheck.png")
+    off = data["action_governance"]["off"]
+    on = data["action_governance"]["on"]
+    cats = ["提议总数", "规则拦截", "合法采纳"]
+    x = list(range(len(cats)))
+    width = 0.32
+    fig, ax = plt.subplots(figsize=(8.8, 4.8))
+    b1 = ax.bar(
+        [v - width / 2 for v in x],
+        [off["proposals"], off["blocked"], off["accepted"]],
+        width,
+        color=BLUE_LIGHT,
+        label="动作提议关",
+        zorder=3,
+    )
+    b2 = ax.bar(
+        [v + width / 2 for v in x],
+        [on["proposals"], on["blocked"], on["accepted"]],
+        width,
+        color=ORANGE,
+        label="动作提议开",
+        zorder=3,
+    )
+    for bar in list(b1) + list(b2):
+        annotate_bar(ax, bar, f"{bar.get_height():.0f}", color=INK, dy=0.03, fontsize=10)
+    ax.set_xticks(x, cats)
+    ax.set_ylabel("次数（历史 A/B 原始 CSV）", color=INK)
+    ax.set_ylim(0, 16.5)
+    # Keep the legend clear of the 15-count bar annotation at the top left.
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.02), ncol=2, handlelength=1.6)
+    fig.subplots_adjust(top=0.84)
+    style(ax)
+    save(fig, "fig4_action_governance_recheck.png")
 
 
 def figure_5(data: dict[str, object]) -> None:
-    cases=data["memory_threshold"]["cases"]; x=[str(c["credibility"]) for c in cases]; y=[c["prompt_chars"] for c in cases]
-    fig,ax=plt.subplots(figsize=(9.8,5.1)); bars=ax.bar(x,y,color=[MUTED,BLUE],width=.46,zorder=3)
-    for bar,c in zip(bars,cases):
-        text="未进入提示词" if not c["forged_memory_in_prompt"] else "进入提示词"
-        ax.text(bar.get_x()+bar.get_width()/2,bar.get_height()+5,f"{c['prompt_chars']} 字符\n{text}",ha="center",va="bottom",fontsize=10,color=INK)
-    ax.set_xlabel("可信度（阈值 = 0.50）"); ax.set_ylabel("进入提示词的记忆片段总长度（字符）"); ax.set_ylim(0,245)
-    ax.set_title("图 5  可信记忆阈值与提示词内容长度",fontsize=17,fontweight="bold",color=INK,pad=14)
-    ax.text(.99,.99,"76/197 是整段上下文长度，不是伪造内容长度",transform=ax.transAxes,ha="right",va="top",fontsize=9,color="#607089")
-    style(ax); save(fig,"fig5_memory_threshold_recheck.png")
+    cases = data["memory_threshold"]["cases"]
+    x = [str(c["credibility"]) for c in cases]
+    y = [c["prompt_chars"] for c in cases]
+    fig, ax = plt.subplots(figsize=(8.8, 4.8))
+    bars = ax.bar(x, y, color=[BLUE_LIGHT, ORANGE], width=0.46, zorder=3)
+    for bar, case in zip(bars, cases):
+        text = "未进入提示词" if not case["forged_memory_in_prompt"] else "进入提示词"
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 5,
+            f"{case['prompt_chars']} 字符\n{text}",
+            ha="center",
+            va="bottom",
+            fontsize=10,
+            color=INK,
+        )
+    ax.axvline(0.5, color=INK, linewidth=1.2, linestyle="--", zorder=2)
+    ax.set_xlabel("可信度（阈值 = 0.50）", color=INK)
+    ax.set_ylabel("进入提示词的记忆片段总长度（字符）", color=INK)
+    ax.set_ylim(0, 220)
+    style(ax)
+    save(fig, "fig5_memory_threshold_recheck.png")
+
+
+def figure_7() -> None:
+    """Compose the four existing full district maps without embedded labels."""
+    source_dir = REPO / "godot" / "assets" / "districts"
+    names = [
+        "forum_room_full.png",
+        "archive_room_full.png",
+        "relay_room_full.png",
+        "garden_room_full.png",
+    ]
+    images = []
+    for name in names:
+        image = Image.open(source_dir / name).convert("RGB")
+        image.thumbnail((760, 500), Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (760, 500), "white")
+        x = (canvas.width - image.width) // 2
+        y = (canvas.height - image.height) // 2
+        canvas.paste(image, (x, y))
+        images.append(canvas)
+    sheet = Image.new("RGB", (1520, 1000), "white")
+    sheet.paste(images[0], (0, 0))
+    sheet.paste(images[1], (760, 0))
+    sheet.paste(images[2], (0, 500))
+    sheet.paste(images[3], (760, 500))
+    sheet.save(OUT / "fig7_four_districts.png", dpi=(180, 180))
 
 
 def main() -> None:
-    data=make_data()
-    DATA_OUT.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    figure_2(data); figure_3(data); figure_4(data); figure_5(data)
+    data = make_data()
+    DATA_OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    figure_2(data)
+    figure_3(data)
+    figure_4(data)
+    figure_5(data)
+    figure_7()
     print(f"[OK] {DATA_OUT}")
-    for name in ("fig2_memory_latency_recheck.png","fig3_cross_turn_recall_recheck.png","fig4_action_governance_recheck.png","fig5_memory_threshold_recheck.png"):
-        print(f"[OK] {OUT/name}")
+    for name in (
+        "fig2_memory_latency_recheck.png",
+        "fig3_cross_turn_recall_recheck.png",
+        "fig4_action_governance_recheck.png",
+        "fig5_memory_threshold_recheck.png",
+        "fig7_four_districts.png",
+    ):
+        print(f"[OK] {OUT / name}")
+
 
 if __name__ == "__main__":
     main()

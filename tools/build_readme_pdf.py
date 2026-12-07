@@ -10,11 +10,15 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
-from docx.shared import Pt, RGBColor
+from docx.shared import Inches, Pt, RGBColor
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 
 
-README = Path(__file__).resolve().parents[1] / "docs" / "README_SUBMISSION.md"
-OUT = README.with_name("README_SUBMISSION.docx")
+REPO = Path(__file__).resolve().parents[1]
+# The PDF is generated from the repository's canonical README so the source
+# and rendered submission document cannot diverge.
+README = REPO / "README.md"
+OUT = REPO / "docs" / "README_SUBMISSION.docx"
 
 
 def set_font(run: object, size: float = 10.5, bold: bool = False) -> None:
@@ -33,6 +37,50 @@ def shade(cell: object, color: str) -> None:
 
 def text_value(line: str) -> str:
     return re.sub(r"\*\*|`", "", line)
+
+
+def add_hyperlink(paragraph: object, label: str, target: str, *, size: float = 10.5) -> None:
+    """Add a clickable external or same-document hyperlink."""
+    hyperlink = OxmlElement("w:hyperlink")
+    if target.startswith("#"):
+        hyperlink.set(qn("w:anchor"), target[1:])
+    else:
+        relationship = paragraph.part.relate_to(target, RT.HYPERLINK, is_external=True)
+        hyperlink.set(qn("r:id"), relationship)
+    run = OxmlElement("w:r")
+    r_pr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "0563C1")
+    underline = OxmlElement("w:u")
+    underline.set(qn("w:val"), "single")
+    size_node = OxmlElement("w:sz")
+    size_node.set(qn("w:val"), str(round(size * 2)))
+    r_pr.extend([color, underline, size_node])
+    run.append(r_pr)
+    text = OxmlElement("w:t")
+    text.text = label
+    run.append(text)
+    hyperlink.append(run)
+    paragraph._p.append(hyperlink)
+
+
+def add_markdown_text(paragraph: object, text: str, *, size: float = 10.5) -> None:
+    """Render ordinary Markdown links as clickable Word runs."""
+    cursor = 0
+    for match in re.finditer(r"\[([^\]]+)\]\(([^)]+)\)", text):
+        if match.start() > cursor:
+            run = paragraph.add_run(text_value(text[cursor:match.start()]))
+            set_font(run, size)
+        add_hyperlink(paragraph, match.group(1), match.group(2), size=size)
+        cursor = match.end()
+    if cursor < len(text):
+        run = paragraph.add_run(text_value(text[cursor:]))
+        set_font(run, size)
+
+
+def resolve_image(relative: str) -> Path | None:
+    path = (REPO / relative).resolve()
+    return path if path.exists() and path.is_file() else None
 
 
 def add_table(doc: Document, lines: list[str]) -> None:
@@ -107,10 +155,16 @@ def main() -> None:
         if line.startswith("!["):
             match = re.match(r"!\[([^\]]+)\]\(([^)]+)\)", line)
             caption = match.group(1) if match else text_value(line)
+            image_path = resolve_image(match.group(2)) if match else None
             p = doc.add_paragraph()
-            p.paragraph_format.first_line_indent = Pt(18)
-            r = p.add_run("图示：" + caption)
-            set_font(r, 10, True)
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.space_after = Pt(3)
+            if image_path is not None:
+                p.add_run().add_picture(str(image_path), width=Inches(5.95))
+            else:
+                r = p.add_run("图示：" + caption)
+                set_font(r, 10, True)
             i += 1
             continue
         if line.startswith("# "):
@@ -128,22 +182,27 @@ def main() -> None:
             p.paragraph_format.space_after = Pt(3)
             i += 1
             continue
+        if line.startswith("### "):
+            p = doc.add_paragraph()
+            r = p.add_run(line[4:])
+            set_font(r, 11.5, True)
+            p.paragraph_format.space_before = Pt(5)
+            p.paragraph_format.space_after = Pt(2)
+            i += 1
+            continue
         if line.startswith("- "):
             p = doc.add_paragraph(style="List Bullet")
-            r = p.add_run(text_value(line[2:]))
-            set_font(r)
+            add_markdown_text(p, line[2:])
             i += 1
             continue
         if len(line) >= 3 and line[0].isdigit() and line[1:3] == ". ":
             p = doc.add_paragraph(style="List Number")
-            r = p.add_run(text_value(line[3:]))
-            set_font(r)
+            add_markdown_text(p, line[3:])
             i += 1
             continue
         p = doc.add_paragraph()
         p.paragraph_format.first_line_indent = Pt(18)
-        r = p.add_run(text_value(line))
-        set_font(r)
+        add_markdown_text(p, line)
         i += 1
     doc.save(str(OUT))
     print(f"[OK] {OUT}")
