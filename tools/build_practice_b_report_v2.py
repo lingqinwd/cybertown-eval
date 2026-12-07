@@ -676,11 +676,13 @@ def style_innovation_blocks(doc: Document) -> None:
         text = paragraph.text.strip()
         if not text.startswith(INNOVATION_PREFIXES):
             continue
+        # 与普通正文段落完全一致：无左缩进，保留两字符首行缩进
         fmt = paragraph.paragraph_format
-        fmt.left_indent = Pt(18)
-        fmt.right_indent = Pt(6)
-        fmt.space_before = Pt(6)
-        fmt.space_after = Pt(8)
+        fmt.left_indent = None
+        fmt.right_indent = None
+        fmt.first_line_indent = Pt(20)
+        fmt.space_before = Pt(0)
+        fmt.space_after = Pt(4)
         fmt.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
         # 只保留缩进与段间距：不加底纹、不画竖条
