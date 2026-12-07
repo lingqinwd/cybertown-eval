@@ -57,6 +57,17 @@ def tx_pr(size: float, *, bold: bool = False) -> str:
     )
 
 
+def tx_pr_rot(size: float, rot_deg: int) -> str:
+    """类目轴文本属性：rot 以 1/60000 度为单位，负值表示逆时针。"""
+    rot = f' rot="{int(-rot_deg * 60000)}"' if rot_deg else ""
+    return (
+        f"<c:txPr><a:bodyPr{rot}/><a:lstStyle/><a:p><a:pPr>"
+        f'<a:defRPr sz="{int(size * 100)}">{FONT_XML}'
+        f'<a:solidFill><a:srgbClr val="{INK}"/></a:solidFill>'
+        "</a:defRPr></a:pPr><a:endParaRPr lang=\"zh-CN\"/></a:p></c:txPr>"
+    )
+
+
 def series_xml(
     index: int,
     name: str,
@@ -114,6 +125,8 @@ def chart_xml(
     gap: int = 55,
     overlap: int = -8,
     axis_ids: tuple[int, int] = (5001, 5002),
+    cat_rot: int = 0,
+    cat_size: float = 9,
 ) -> bytes:
     cat_id, val_id = axis_ids
     title_block = (
@@ -142,7 +155,7 @@ def chart_xml(
         f"<a:t>{_esc(x_title)}</a:t></a:r></a:p></c:rich></c:tx>"
         '<c:overlay val="0"/></c:title>'
         if x_title
-        else "<c:title><c:overlay val=\"0\"/></c:title>"
+        else ""
     )
     grid = (
         f'<c:majorGridlines><c:spPr><a:ln w="9525"><a:solidFill>'
@@ -161,8 +174,10 @@ def chart_xml(
         f'<c:gapWidth val="{gap}"/><c:overlap val="{overlap}"/>'
         f'<c:axId val="{cat_id}"/><c:axId val="{val_id}"/></c:barChart>'
         f'<c:catAx><c:axId val="{cat_id}"/><c:scaling><c:orientation val="minMax"/></c:scaling>'
-        f'<c:delete val="0"/><c:axPos val="b"/>{x_title_block}'
-        f'{tx_pr(9)}<c:crossAx val="{val_id}"/><c:tickLblPos val="nextTo"/>'
+        f'<c:delete val="0"/><c:axPos val="b"/>'
+        f"{x_title_block}"
+        f"{tx_pr_rot(cat_size, cat_rot)}"
+        f'<c:crossAx val="{val_id}"/><c:tickLblPos val="nextTo"/>'
         '<c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/>'
         '<c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'
         f'<c:valAx><c:axId val="{val_id}"/><c:scaling><c:orientation val="minMax"/>'
@@ -205,6 +220,7 @@ def drawing_xml(rel_id: str, cx: int, cy: int, doc_id: int) -> str:
 def build_specs(data: dict) -> list[dict]:
     lat = list(data["formal_latency"].items())
     cats = [key.replace("\n", " ") for key, _ in lat]
+    short_cats = ["本地\nQwen", "本地\nDS", "H100\nQ3", "H100\nDS", "H100\nQ", "AUP\nQwen", "AUP\nDS"]
 
     off = [(entry["off"]["mean"] or 0) / 1000 for _, entry in lat]
     on = [(entry["on"]["mean"] or 0) / 1000 for _, entry in lat]
@@ -238,25 +254,27 @@ def build_specs(data: dict) -> list[dict]:
         },
         {
             "title": "跨轮事实命中",
-            "categories": cats,
+            "categories": short_cats,
             "series": [
                 {"name": "记忆关", "values": fact_off, "color": BLUE_LIGHT, "number_format": "0"},
                 {"name": "记忆开", "values": fact_on, "color": BLUE, "number_format": "0"},
             ],
             "y_title": "命中率（%）",
-            "y_max": 110,
+            "y_max": 108,
             "legend": True,
+            "cat_rot": 0,
         },
         {
             "title": "后端召回非零率",
-            "categories": cats,
+            "categories": short_cats,
             "series": [
                 {"name": "记忆关", "values": rec_off, "color": BLUE_LIGHT, "number_format": "0"},
                 {"name": "记忆开", "values": rec_on, "color": PURPLE, "number_format": "0"},
             ],
             "y_title": "非零率（%）",
-            "y_max": 110,
+            "y_max": 60,
             "legend": True,
+            "cat_rot": 0,
         },
         {
             "title": None,
@@ -345,7 +363,7 @@ def main(source: str, target: str) -> None:
         if len(rel_ids) == 1:
             replacement = drawing_xml(rel_ids[0], width, height, 100 + marker_index)
         else:
-            panel_height = (height - 60 * 9525) // 2
+            panel_height = (height - 35 * 9525) // 2
             replacement = (
                 f"{drawing_xml(rel_ids[0], width, panel_height, 100 + marker_index)}"
                 "</w:r></w:p><w:p><w:pPr><w:jc w:val=\"center\"/>"
