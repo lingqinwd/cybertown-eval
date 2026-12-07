@@ -667,9 +667,7 @@ def build_statement() -> None:
     doc.save(str(OUT_STATEMENT))
 
 
-INNOVATION_PREFIXES = ("一、场景扩展", "二、方法落地", "三、跨环境一致")
-INNOVATION_TINT = "F3F6FA"
-INNOVATION_RULE = "4C78A8"
+INNOVATION_PREFIXES = ("一、世界可走", "二、行为可查", "三、规则可验")
 
 
 def style_innovation_blocks(doc: Document) -> None:
@@ -685,34 +683,12 @@ def style_innovation_blocks(doc: Document) -> None:
         fmt.space_after = Pt(8)
         fmt.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
+        # 只保留缩进与段间距：不加底纹、不画竖条
         ppr = paragraph._p.get_or_add_pPr()
-        successors = (
-            "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
-            "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN",
-            "w:bidi", "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind",
-            "w:contextualSpacing", "w:mirrorIndents", "w:suppressOverlap", "w:jc",
-            "w:textDirection", "w:textAlignment", "w:textboxTightWrap",
-            "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr",
-        )
-        # 左侧色条：pBdr 必须位于 shd/spacing/ind/jc 之前
-        borders = ppr.find(qn("w:pBdr"))
-        if borders is None:
-            borders = OxmlElement("w:pBdr")
-            ppr.insert_element_before(borders, *successors)
-        left = OxmlElement("w:left")
-        left.set(qn("w:val"), "single")
-        left.set(qn("w:sz"), "18")
-        left.set(qn("w:space"), "8")
-        left.set(qn("w:color"), INNOVATION_RULE)
-        borders.append(left)
-        # 浅色底纹：shd 位于 tabs/spacing/ind/jc 之前
-        shading = ppr.find(qn("w:shd"))
-        if shading is None:
-            shading = OxmlElement("w:shd")
-            ppr.insert_element_before(shading, *successors[1:])
-        shading.set(qn("w:val"), "clear")
-        shading.set(qn("w:color"), "auto")
-        shading.set(qn("w:fill"), INNOVATION_TINT)
+        for tag in ("w:pBdr", "w:shd"):
+            element = ppr.find(qn(tag))
+            if element is not None:
+                ppr.remove(element)
 
 
 def main() -> None:
