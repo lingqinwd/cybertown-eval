@@ -1,7 +1,9 @@
-﻿"""Build the Practice B report from the supplied cover/self-check template."""
+"""Build the Practice B report from the supplied cover/self-check template."""
 
 from __future__ import annotations
 
+import json
+import os
 import re
 from pathlib import Path
 from typing import Iterable
@@ -88,7 +90,7 @@ def set_cell_borders(cell, color=BORDER, size="6") -> None:
         element.set(qn("w:color"), color)
 
 
-def set_cell_padding(cell, top=80, start=100, bottom=80, end=100) -> None:
+def set_cell_padding(cell, top=42, start=90, bottom=42, end=90) -> None:
     tc_pr = cell._tc.get_or_add_tcPr()
     margins = tc_pr.first_child_found_in("w:tcMar")
     if margins is None:
@@ -324,7 +326,16 @@ def add_image(doc: Document, alt: str) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_paragraph_spacing(p, before=2, after=1, line=1.0)
-    image_width = 6.02 if "final_game_screenshots_report" in str(path) else 6.04
+    default_width = 6.02 if "final_game_screenshots_report" in str(path) else 6.04
+    # 允许用环境变量传入个别图的宽度（用于消除页底空白后定稿，构建时的调参入口）
+    overrides = {}
+    raw = os.environ.get("REPORT_FIGURE_WIDTHS")
+    if raw:
+        try:
+            overrides = json.loads(raw)
+        except Exception:
+            overrides = {}
+    image_width = float(overrides.get(Path(path).name, default_width))
     p.add_run().add_picture(str(path), width=Inches(image_width))
     add_caption(doc, clean_alt)
 
@@ -369,6 +380,13 @@ def add_cell_text(paragraph, value: str, *, size: float) -> None:
         add_inline(paragraph, part, size=size)
 
 
+def set_header_row(row) -> None:
+    """跨页时重复表头行。"""
+    tr_pr = row._tr.get_or_add_trPr()
+    if tr_pr.find(qn("w:tblHeader")) is None:
+        tr_pr.append(OxmlElement("w:tblHeader"))
+
+
 def set_row_cant_split(row) -> None:
     tr_pr = row._tr.get_or_add_trPr()
     if tr_pr.find(qn("w:cantSplit")) is None:
@@ -390,8 +408,9 @@ def add_table(
     doc: Document,
     rows: list[list[str]],
     widths: list[float] | None = None,
-    size: float = 9.2,
+    size: float = 8.8,
     align_all_center: bool = False,
+    keep_whole: bool = False,
 ) -> None:
     if not rows:
         return
@@ -406,7 +425,7 @@ def add_table(
             cell = table.cell(r, c)
             cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
             if align_all_center:
-                set_cell_padding(cell, top=45, start=70, bottom=45, end=70)
+                set_cell_padding(cell, top=28, start=68, bottom=28, end=68)
             else:
                 set_cell_padding(cell)
             set_cell_borders(cell)
@@ -419,8 +438,10 @@ def add_table(
                     run.bold = False
                     run.font.color.rgb = RGBColor.from_string(BLACK)
     set_three_line_borders(table, header_rows=2 if len(rows) > 1 and rows[1][0] == "" else 1)
-    if len(rows) <= 4:
-        # 只对很短的核对表整表不跨页；其余按行不拆分，允许跨页
+    if len(table.rows):
+        set_header_row(table.rows[0])
+    if keep_whole or len(rows) <= 4:
+        # 关键表与短表整表留在同一页；其余允许跨页并自动重复表头
         keep_table_together(table)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
@@ -500,6 +521,8 @@ def add_usage_log_table(doc: Document, *, size: float = 8.2) -> None:
                 for run in p.runs:
                     run.font.color.rgb = RGBColor.from_string(BLACK)
                     run.bold = False
+    if len(table.rows):
+        set_header_row(table.rows[0])
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
@@ -566,7 +589,7 @@ def append_report_body(doc: Document) -> None:
             if rows and rows[0][0] == "条件" and "记忆关" in rows[0] and "记忆开" in rows[0]:
                 add_latency_table(doc, rows)
             elif rows and rows[0][0] == "条件" and "后端召回非零率" in rows[0][1]:
-                add_table(doc, rows, widths=[1.60, 2.30, 1.85], size=8.8, align_all_center=True)
+                add_table(doc, rows, widths=[1.60, 2.30, 1.85], size=8.8, align_all_center=True, keep_whole=True)
             elif rows and rows[0][0] == "指标" and "AUP Strix Halo" in rows[0]:
                 add_table(doc, rows, widths=[2.00, 1.25, 1.45, 1.30], size=8.8, align_all_center=True)
             elif rows and rows[0][0] == "原型能力" and len(rows[0]) == 4:
@@ -581,7 +604,7 @@ def append_report_body(doc: Document) -> None:
             level = len(heading.group(1))
             title = heading.group(2)
             if title.startswith("7 "):
-                doc.add_page_break()
+                # 不强制分页：避免参考文献结束后留下整页空白
                 in_references = False
             elif title.startswith("6 "):
                 in_references = True
