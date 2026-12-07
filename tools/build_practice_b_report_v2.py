@@ -324,7 +324,7 @@ def add_image(doc: Document, alt: str) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     set_paragraph_spacing(p, before=4, after=2, line=1.0)
-    image_width = 6.02 if "final_game_screenshots_report" in str(path) else 5.8
+    image_width = 6.02 if "final_game_screenshots_report" in str(path) else 6.04
     p.add_run().add_picture(str(path), width=Inches(image_width))
     add_caption(doc, clean_alt)
 
