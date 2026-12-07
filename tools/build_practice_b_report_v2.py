@@ -248,13 +248,13 @@ def prepare_template() -> Document:
     for row, score in zip(range(1, 7), scores):
         replace_para_text(score_table.cell(row, 2).paragraphs[0], score, size=10.5)
         score_table.cell(row, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：外部独立运行记录尚未形成标准化第三方复现证据", size=10.5)
+    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：四张数据图以位图嵌入，图中文字不是真文本", size=10.5)
     replace_para_text(score_table.cell(7, 2).paragraphs[0], "94", bold=True, size=10.5)
-    replace_para_text(score_table.cell(8, 2).paragraphs[0], "-2", bold=True, size=10.5)
-    replace_para_text(score_table.cell(9, 2).paragraphs[0], "92", bold=True, size=10.5)
+    replace_para_text(score_table.cell(8, 2).paragraphs[0], "-1", bold=True, size=10.5)
+    replace_para_text(score_table.cell(9, 2).paragraphs[0], "93", bold=True, size=10.5)
     for row in (7, 8, 9):
         score_table.cell(row, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    replace_para_text(doc.paragraphs[21], "自评总分：92", bold=True, size=11)
+    replace_para_text(doc.paragraphs[21], "自评总分：93", bold=True, size=11)
     # The course template reserves the first two pages for the cover and
     # self-check.  Body pagination starts at 1 in a new section.
     doc.add_section(WD_SECTION.NEW_PAGE)
