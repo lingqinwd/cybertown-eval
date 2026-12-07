@@ -47,7 +47,7 @@ AI_USAGE_LOG_ROWS = [
     ["图表排版", "Python、python-docx、LibreOffice", "生成 Word/PDF、表格、图片与可编辑源稿", "保持模板结构、中文字体、图表编号", "采用排版结果", "逐页检查 PDF/DOCX、字体、图表与文本层"],
     ["仓库整理", "ChatGPT，2026-12-01", "统一项目名称、四街区口径、README 与交付材料", "对应当前 GitHub 仓库与真实测试结果", "采用文档与整理建议", "核对 Git 状态、七条件矩阵、治理回放和文件清单"],
 ]
-AI_USAGE_RATIO = "AI 生成内容占全文比例估计约 14%。"
+AI_USAGE_RATIO = "AI 辅助环节占全文工作量比例估计约 14%，集中在资料整理、代码审查、接口测试、部署命令整理与排版润色，属规范 9.1 绿区与黄区事项；论证、实验设计、结论与反思由作者完成。"
 AI_USAGE_CHART = "使用 AI 生成图表：□ 否　☑ 是（辅助构图、版式草图和图表脚本，数据由原始 CSV/JSON 计算）"
 AI_USAGE_LEVEL = "开源档位自评：□ 复现级　□ 工具级　☑ 系统级　□ 不适用"
 AI_USAGE_HONESTY = "诚信声明：本报告的分析、结论与对策由本人独立完成，实验数据、引用、代码、图表和部署记录均由本人核验；未使用 AI 伪造实验数据、外部用户记录或未完成的运行结果。如有不实，愿承担学术不端责任。"
@@ -227,7 +227,8 @@ def prepare_template() -> Document:
     replace_para_text(doc.paragraphs[6], "学院：计算机学院", size=11)
     replace_para_text(doc.paragraphs[7], "专业：计算机科学与技术", size=11)
     replace_para_text(doc.paragraphs[8], "类型：实践", size=11)
-    replace_para_text(doc.paragraphs[9], "正文字数：约 4,900 字", size=11)
+    readme_chars = len(re.findall(r"[\u4e00-\u9fff]", (REPO / "README.md").read_text(encoding="utf-8")))
+    replace_para_text(doc.paragraphs[9], f"正文字数：{readme_chars} 字", size=11)
     replace_para_text(doc.paragraphs[10], "开源档位：系统级", size=11)
     replace_para_text(doc.paragraphs[11], "仓库链接：https://github.com/lingqinwd/cybertown-eval", size=10)
     replace_para_text(doc.paragraphs[12], "提交日期：2026-12-01", size=11)

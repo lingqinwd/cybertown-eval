@@ -26,7 +26,7 @@ EDGE_CANDIDATES = [
 ]
 
 CSS = """
-@page { size: 980px 7660px; margin: 0; }
+@page { size: 980px 8100px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #ffffff; }
 body {
