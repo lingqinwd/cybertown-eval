@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[1]
 # The PDF is generated from the repository's canonical README so the source
 # and rendered submission document cannot diverge.
 README = REPO / "README.md"
-OUT = REPO / "docs" / "README_SUBMISSION.docx"
+OUT = REPO / "docs" / "README_SUBMISSION_A4.docx"
 
 
 def set_font(run: object, size: float = 10.5, bold: bool = False) -> None:

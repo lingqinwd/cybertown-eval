@@ -57,6 +57,7 @@ backend/godot_headless_check.log
 # 课程交付用生成物：由 README.md 构建，本地保留但不进仓库
 docs/README_SUBMISSION.md
 docs/README_SUBMISSION.docx
+docs/README_SUBMISSION_A4.docx
 docs/README_SUBMISSION.pdf
 
 # 课程提交材料：报告与声明表交课程平台，仓库只保留可运行原型与证据

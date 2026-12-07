@@ -79,6 +79,44 @@ def find_edge() -> Path:
     raise SystemExit("Microsoft Edge not found")
 
 
+def compress_images(path: str, quality: int = 90) -> None:
+    """把浏览器输出的无损图像转成 JPEG，控制 PDF 体积（1920x1080 保留原像素）。"""
+    import io
+
+    from PIL import Image
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import NameObject, NumberObject
+
+    reader = PdfReader(path)
+    replaced = 0
+    for page in reader.pages:
+        xobjects = page.get("/Resources", {}).get("/XObject")
+        if not xobjects:
+            continue
+        for ref in xobjects.get_object().values():
+            stream = ref.get_object()
+            if stream.get("/Subtype") != "/Image" or stream.get("/Filter") != "/FlateDecode":
+                continue
+            width, height = int(stream["/Width"]), int(stream["/Height"])
+            raw = stream.get_data()[: width * height * 3]
+            image = Image.frombytes("RGB", (width, height), raw)
+            buffer = io.BytesIO()
+            image.save(buffer, format="JPEG", quality=quality, subsampling=0, optimize=True)
+            data = buffer.getvalue()
+            stream[NameObject("/Filter")] = NameObject("/DCTDecode")
+            stream[NameObject("/ColorSpace")] = NameObject("/DeviceRGB")
+            stream[NameObject("/BitsPerComponent")] = NumberObject(8)
+            stream._data = data
+            stream[NameObject("/Length")] = NumberObject(len(data))
+            replaced += 1
+
+    writer = PdfWriter()
+    writer.append(reader)
+    with open(path, "wb") as handle:
+        writer.write(handle)
+    print(f"[OK] 压缩图像 {replaced} 张")
+
+
 def main(target: str) -> None:
     edge = find_edge()
     # HTML 必须放在仓库目录里，README 里的相对图片路径才能被浏览器解析
@@ -100,6 +138,7 @@ def main(target: str) -> None:
         )
     finally:
         html_path.unlink(missing_ok=True)
+    compress_images(target)
     print(f"[OK] {target}")
 
 
