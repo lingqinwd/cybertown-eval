@@ -302,7 +302,7 @@ def add_body_paragraph(doc: Document, text: str, *, bullet=False, reference=Fals
 def add_caption(doc: Document, text: str, *, keep_with_next: bool = False) -> None:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_paragraph_spacing(p, before=2, after=7, line=1.1)
+    set_paragraph_spacing(p, before=1, after=5, line=1.1)
     p.paragraph_format.keep_with_next = keep_with_next
     run = p.add_run(text)
     set_run_font(run, size=9.5, cn=BODY_CN, color=BLACK)
@@ -323,7 +323,7 @@ def add_image(doc: Document, alt: str) -> None:
     clean_alt = markdown.group(1).strip() if markdown else re.sub(r"\s*\([^)]*\)", "", alt).strip()
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_paragraph_spacing(p, before=4, after=2, line=1.0)
+    set_paragraph_spacing(p, before=2, after=1, line=1.0)
     image_width = 6.02 if "final_game_screenshots_report" in str(path) else 6.04
     p.add_run().add_picture(str(path), width=Inches(image_width))
     add_caption(doc, clean_alt)
