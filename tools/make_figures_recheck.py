@@ -276,8 +276,8 @@ def style(ax, grid_axis="y") -> None:
     ax.tick_params(length=0)
 
 
-def save(fig: plt.Figure, name: str) -> None:
-    fig.savefig(OUT / name, dpi=240, bbox_inches="tight", pad_inches=0.25, facecolor="white")
+def save(fig: plt.Figure, name: str, *, dpi: int = 240) -> None:
+    fig.savefig(OUT / name, dpi=dpi, bbox_inches="tight", pad_inches=0.25, facecolor="white")
     plt.close(fig)
 
 
@@ -369,16 +369,23 @@ def recall_panel(ax, entries, metric_key, title, ylabel, colors):
 
 def figure_3(data: dict[str, object]) -> None:
     entries = list(data["formal_recall"].items())
-    fig, axes = plt.subplots(1, 2, figsize=(15.0, 5.4), sharey=True)
+    # 上下两栏排版：在正文满宽（约 6 in）下把图高从 2 in 提到 5 in 左右，
+    # 柱高、数值标注和坐标轴文字都随之放大，打印时更容易辨认。
+    fig, axes = plt.subplots(2, 1, figsize=(9.0, 5.7), sharey=True)
     recall_panel(axes[0], entries, "fact", "跨轮事实命中", "命中率（%）", [GOOD])
     recall_panel(axes[1], entries, "memory_nonzero", "后端召回非零率", "非零率（%）", [PURPLE])
+    for ax in axes:
+        for label in ax.get_xticklabels():
+            label.set_rotation(18)
+            label.set_ha("right")
+            label.set_fontsize(9.2)
     # Keep a single legend above both facets so it cannot collide with the
     # left facet title. The two panels use identical scales and labels.
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, loc="upper center", ncol=2,
-               bbox_to_anchor=(0.5, 0.99), fontsize=11)
-    fig.subplots_adjust(top=0.80, bottom=0.22, left=0.07, right=0.99, wspace=0.18)
-    save(fig, "fig3_cross_turn_recall_recheck.png")
+               bbox_to_anchor=(0.5, 0.995), fontsize=11)
+    fig.subplots_adjust(top=0.855, bottom=0.165, left=0.118, right=0.985, hspace=0.36)
+    save(fig, "fig3_cross_turn_recall_recheck.png", dpi=300)
 
 
 def figure_4(data: dict[str, object]) -> None:

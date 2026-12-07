@@ -1,4 +1,4 @@
-"""Build the Practice B report from the supplied cover/self-check template."""
+﻿"""Build the Practice B report from the supplied cover/self-check template."""
 
 from __future__ import annotations
 
@@ -375,6 +375,17 @@ def set_row_cant_split(row) -> None:
         tr_pr.append(OxmlElement("w:cantSplit"))
 
 
+def keep_table_together(table) -> None:
+    """让整张表留在同一页：除最后一行外，各段设置“与下段同页”。"""
+    rows = table.rows
+    for index, row in enumerate(rows):
+        if index == len(rows) - 1:
+            break
+        for cell in row.cells:
+            for paragraph in cell.paragraphs:
+                paragraph.paragraph_format.keep_with_next = True
+
+
 def add_table(
     doc: Document,
     rows: list[list[str]],
@@ -408,6 +419,9 @@ def add_table(
                     run.bold = False
                     run.font.color.rgb = RGBColor.from_string(BLACK)
     set_three_line_borders(table, header_rows=2 if len(rows) > 1 and rows[1][0] == "" else 1)
+    if len(rows) <= 4:
+        # 只对很短的核对表整表不跨页；其余按行不拆分，允许跨页
+        keep_table_together(table)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
@@ -462,6 +476,8 @@ def add_latency_table(doc: Document, rows: list[list[str]]) -> None:
                 run.bold = False
                 run.font.color.rgb = RGBColor.from_string(BLACK)
     set_three_line_borders(table, header_rows=2)
+    for row in table.rows:
+        set_row_cant_split(row)
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
