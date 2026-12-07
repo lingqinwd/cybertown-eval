@@ -153,13 +153,17 @@ python tools/run_consistency_audit.py --profiles H100,local-workstation,aup-stri
 
 ## 复现与交付索引
 
-- 报告源稿：`docs/PRACTICE_B_REPORT_V2.md`
-- 可编辑报告：`docs/PRACTICE_B_REPORT_V2.docx`
-- 可解析 PDF：`docs/PRACTICE_B_REPORT_V2.pdf`
-- AUP 新账号部署手册：`docs/` 目录中的部署手册
-- H100 连接说明：`docs/H100_SSH_CONNECTION.md`
-- AUP 会话入口：`tools/aup_session.sh`
-- 图表数据清单：`experiments/` 目录中的图表数据文件
-- 三端治理回放：`experiments/governance/recovery_consistency_after_memory_fix_final.json`
+实践报告与 AI 使用声明表按课程要求通过课程平台提交，本仓库只保留可运行原型、复现实验与图表证据。
 
-项目采用 MIT License。小镇基础场景和 HelloAgents 接入方式参考 Datawhale HelloAgents 第十五章，报告参考文献和 `references/papers/` 保留了相关来源。请勿提交 `.env`、API key、SSH 私钥、`memory_data/`、`qdrant_data/` 或个人对话日志。
+- 架构与治理设计：`docs/ARCHITECTURE.md`、`docs/GOVERNANCE.md`、`docs/GOVERNANCE_V2.md`
+- 部署与运行手册：`docs/DEPLOYMENT.md`、`docs/H100_DEPLOYMENT.md`、`docs/AUP_NEW_ACCOUNT_RUNBOOK_20261203.md`
+- AUP 会话入口：`tools/aup_session.sh`
+- 正式矩阵原始记录：`experiments/` 目录中的 CSV、JSON 与摘要文件
+- 图表数据与重绘入口：`experiments/figure_data_recheck_20261204.json`、`tools/make_figures_recheck.py`
+- 三端治理回放一致性：`experiments/governance/recovery_consistency_after_memory_fix_final.json`
+- 评测与复现说明：`docs/EXPERIMENT_RESULTS.md`、`docs/CONSISTENCY_REPLAY.md`
+- 部署运行演示：`docs/video/赛博小镇_部署与运行演示视频.mp4`
+
+图表不是贴图，全部由脚本从 `experiments/` 中的记录重绘：改数据后重跑 `tools/make_figures_recheck.py` 即可得到同样结果，便于核对正文指标与图形是否一致。
+
+项目采用 MIT License。小镇基础场景和 HelloAgents 接入方式参考 Datawhale HelloAgents 第十五章，第三方组件、模型与素材来源见 `THIRD_PARTY_NOTICES.md`。请勿提交 `.env`、API key、SSH 私钥、`memory_data/`、`qdrant_data/` 或个人对话日志。

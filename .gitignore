@@ -58,6 +58,18 @@ backend/godot_headless_check.log
 docs/README_SUBMISSION.md
 docs/README_SUBMISSION.docx
 docs/README_SUBMISSION.pdf
+
+# 课程提交材料：报告与声明表交课程平台，仓库只保留可运行原型与证据
+docs/PRACTICE_B_REPORT.md
+docs/PRACTICE_B_REPORT.docx
+docs/PRACTICE_B_REPORT_V2.md
+docs/PRACTICE_B_REPORT_V2.docx
+docs/PRACTICE_B_REPORT_V2.pdf
+docs/AI_USAGE_STATEMENT.docx
+docs/AI_USAGE_STATEMENT.pdf
+
+# 第三方论文 PDF：随课程提交包提供，不在仓库分发
+references/papers/
 tmp/
 tmp_lo_profile/
 tools/*_20261202.py
