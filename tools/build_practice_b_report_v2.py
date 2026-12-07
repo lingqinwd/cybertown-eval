@@ -269,18 +269,28 @@ def add_body_heading(doc: Document, text: str, level: int) -> None:
 def add_body_paragraph(doc: Document, text: str, *, bullet=False, reference=False) -> None:
     paragraph = doc.add_paragraph(style="List Bullet" if bullet else "Normal")
     if reference:
-        # Keep the supplied reference-page baseline's natural word spacing.
-        # A left-aligned paragraph prevents short English continuation lines
-        # from expanding into the visibly loose gaps produced by LibreOffice.
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        paragraph.paragraph_format.left_indent = Pt(32)
-        paragraph.paragraph_format.first_line_indent = Pt(-16)
-        paragraph.paragraph_format.right_indent = Pt(0)
-        set_paragraph_spacing(paragraph, after=1, line=Pt(14.5), first_indent=0)
+        # 参考文献使用独立悬挂缩进：编号落在左侧悬挂区，首行与「参考文献」
+        # 标题左边缘对齐，续行缩进 16 pt；两端对齐把非末行拉齐到右边界，
+        # 末行保持自然长度。w:wordWrap=0 只允许在词间换行，避免长英文
+        # 词被拆开后再把剩余宽度摊到少数空格上，导致行内空隙忽大忽小。
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        fmt = paragraph.paragraph_format
+        fmt.right_indent = Pt(0)
+        set_paragraph_spacing(paragraph, after=1, line=Pt(14.5), first_indent=-16)
+        fmt.left_indent = Pt(16)
         p_pr = paragraph._p.get_or_add_pPr()
-        word_wrap = p_pr.find(qn("w:wordWrap"))
-        if word_wrap is not None:
-            p_pr.remove(word_wrap)
+        for existing in p_pr.findall(qn("w:wordWrap")):
+            p_pr.remove(existing)
+        word_wrap = OxmlElement("w:wordWrap")
+        word_wrap.set(qn("w:val"), "0")
+        p_pr.insert_element_before(
+            word_wrap,
+            "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN",
+            "w:bidi", "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind",
+            "w:contextualSpacing", "w:mirrorIndents", "w:suppressOverlap", "w:jc",
+            "w:textDirection", "w:textAlignment", "w:textboxTightWrap",
+            "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange",
+        )
         add_inline(paragraph, text, size=10.2, superscript_refs=False)
         return
     else:
