@@ -667,10 +667,59 @@ def build_statement() -> None:
     doc.save(str(OUT_STATEMENT))
 
 
+INNOVATION_PREFIXES = ("一、场景扩展", "二、方法落地", "三、跨环境一致")
+INNOVATION_TINT = "F3F6FA"
+INNOVATION_RULE = "4C78A8"
+
+
+def style_innovation_blocks(doc: Document) -> None:
+    """给 1.2 的三条创新点加上带左侧色条的浅色缩进块。"""
+    for paragraph in doc.paragraphs:
+        text = paragraph.text.strip()
+        if not text.startswith(INNOVATION_PREFIXES):
+            continue
+        fmt = paragraph.paragraph_format
+        fmt.left_indent = Pt(18)
+        fmt.right_indent = Pt(6)
+        fmt.space_before = Pt(6)
+        fmt.space_after = Pt(8)
+        fmt.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+
+        ppr = paragraph._p.get_or_add_pPr()
+        successors = (
+            "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
+            "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN",
+            "w:bidi", "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind",
+            "w:contextualSpacing", "w:mirrorIndents", "w:suppressOverlap", "w:jc",
+            "w:textDirection", "w:textAlignment", "w:textboxTightWrap",
+            "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr",
+        )
+        # 左侧色条：pBdr 必须位于 shd/spacing/ind/jc 之前
+        borders = ppr.find(qn("w:pBdr"))
+        if borders is None:
+            borders = OxmlElement("w:pBdr")
+            ppr.insert_element_before(borders, *successors)
+        left = OxmlElement("w:left")
+        left.set(qn("w:val"), "single")
+        left.set(qn("w:sz"), "18")
+        left.set(qn("w:space"), "8")
+        left.set(qn("w:color"), INNOVATION_RULE)
+        borders.append(left)
+        # 浅色底纹：shd 位于 tabs/spacing/ind/jc 之前
+        shading = ppr.find(qn("w:shd"))
+        if shading is None:
+            shading = OxmlElement("w:shd")
+            ppr.insert_element_before(shading, *successors[1:])
+        shading.set(qn("w:val"), "clear")
+        shading.set(qn("w:color"), "auto")
+        shading.set(qn("w:fill"), INNOVATION_TINT)
+
+
 def main() -> None:
     doc = prepare_template()
     style_document(doc)
     append_report_body(doc)
+    style_innovation_blocks(doc)
     doc.save(str(OUT_DOCX))
     build_statement()
     print(f"[OK] {OUT_DOCX}")
