@@ -25,6 +25,14 @@ REPORT_MD = REPO / "docs" / "PRACTICE_B_REPORT_V2.md"
 SIGNATURE = REPO / "docs" / "images" / "signature_handwritten.png"
 
 
+CHARTS = {
+    "fig2_memory_latency_recheck.png",
+    "fig3_cross_turn_recall_recheck.png",
+    "fig4_action_governance_recheck.png",
+    "fig5_memory_threshold_recheck.png",
+}
+
+
 def report_images() -> list[Path]:
     """Report figures in document order, as referenced by the markdown source."""
     paths: list[Path] = []
@@ -38,6 +46,8 @@ def report_images() -> list[Path]:
         candidate = REPO / target
         if not candidate.exists():
             candidate = REPO / "docs" / Path(target).name
+        if candidate.name in CHARTS:
+            continue
         paths.append(candidate)
     return paths
 

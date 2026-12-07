@@ -248,7 +248,7 @@ def prepare_template() -> Document:
     for row, score in zip(range(1, 7), scores):
         replace_para_text(score_table.cell(row, 2).paragraphs[0], score, size=10.5)
         score_table.cell(row, 2).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：四张数据图以位图嵌入，图中文字不是真文本", size=10.5)
+    replace_para_text(doc.paragraphs[20], "我认为最可能被扣分的地方是：NPC 回复文字质量尚未做盲评，P4 证据以规则层和环境层为主", size=10.5)
     replace_para_text(score_table.cell(7, 2).paragraphs[0], "94", bold=True, size=10.5)
     replace_para_text(score_table.cell(8, 2).paragraphs[0], "-1", bold=True, size=10.5)
     replace_para_text(score_table.cell(9, 2).paragraphs[0], "93", bold=True, size=10.5)
