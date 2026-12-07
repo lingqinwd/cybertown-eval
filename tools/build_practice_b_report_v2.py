@@ -278,7 +278,7 @@ def add_body_paragraph(doc: Document, text: str, *, bullet=False, reference=Fals
         paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         fmt = paragraph.paragraph_format
         fmt.right_indent = Pt(0)
-        set_paragraph_spacing(paragraph, after=1, line=Pt(14.5), first_indent=-16)
+        set_paragraph_spacing(paragraph, after=0, line=Pt(13.6), first_indent=-16)
         fmt.left_indent = Pt(16)
         p_pr = paragraph._p.get_or_add_pPr()
         for existing in p_pr.findall(qn("w:wordWrap")):
@@ -603,9 +603,8 @@ def append_report_body(doc: Document) -> None:
         if heading:
             level = len(heading.group(1))
             title = heading.group(2)
-            if title.startswith("7 "):
-                # 附录单独起页；附录内容另做压缩以保证只占一页
-                doc.add_page_break()
+            appendix_break = title.startswith("7 ")
+            if appendix_break:
                 in_references = False
             elif title.startswith("6 "):
                 in_references = True
@@ -613,6 +612,9 @@ def append_report_body(doc: Document) -> None:
                 i += 1
                 continue
             add_body_heading(doc, title, level - 1)
+            if appendix_break and doc.paragraphs:
+                # 用段前分页代替分页符：正好排在页首时不会多出空白页
+                doc.paragraphs[-1].paragraph_format.page_break_before = True
             i += 1
             continue
         if stripped.startswith("---"):
