@@ -70,6 +70,16 @@ docs/AI_USAGE_STATEMENT.pdf
 
 # 第三方论文 PDF：随课程提交包提供，不在仓库分发
 references/papers/
+
+# 课程汇报草稿与素材预览：过程材料，不进仓库
+docs/CLASS_PRESENTATION_3MIN.md
+docs/PPT_*.md
+docs/SPEECH_*.md
+docs/赛博小镇_*.docx
+district_*_preview.png
+HANDOVER.md
+tools/assemble_submission_20261204.py
+tools/assemble_submission_20261205.py
 tmp/
 tmp_lo_profile/
 tools/*_20261202.py
